@@ -1,0 +1,177 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>The Ethilon | Campus study</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f9f8f2;color:#183b35;font:14px/1.5 system-ui}header,nav,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:6px}header{height:76px;padding:0 3%;background:#123d36;color:ivory}strong{font:32px Georgia;letter-spacing:-1px}small,b{font:600 10px system-ui;letter-spacing:1.6px;text-transform:uppercase}main{display:grid;grid-template-columns:1fr 360px;height:calc(100dvh - 76px)}section{position:relative;overflow:hidden;background:radial-gradient(ellipse,#fffef5,#dce3da)}canvas,#tags{position:absolute;width:100%;height:100%;touch-action:none;cursor:grab}#tags{pointer-events:none}button,input{font:inherit;color:inherit;border:1px solid #cbd4ca;background:#fffef9;border-radius:7px;padding:8px 11px;cursor:pointer}button:hover,.on{background:#19564a;color:white}nav,footer{position:absolute;left:16px;right:16px;pointer-events:none}nav{top:16px}footer{bottom:16px}nav div,footer div{display:flex;gap:4px;pointer-events:auto}aside{padding:24px;overflow:auto;border-left:1px solid #ced6ce}h1{font:34px/1.08 Georgia;margin:18px 0 10px}h2{font:24px Georgia;margin:20px 0 6px}p{color:#536961}article{border-top:1px solid #d5dbd2;padding:14px 0}.item{width:100%;display:flex;text-align:left;align-items:center;gap:10px;padding:10px 4px;background:none;border:0;border-bottom:1px solid #dce0d6;border-radius:0}.item span{margin-left:auto;font-size:12px}.item b{color:#ad6839}#tags button{position:absolute;transform:translate(-50%,-100%);pointer-events:auto;background:#123d36;color:white;border:1px solid ivory;border-radius:30px;font-size:11px;padding:4px 9px;white-space:nowrap;box-shadow:0 3px 9px #143b3630}#tags button:hover{background:#af572f}#tabs button{font-size:12px;padding:7px 9px}input{width:75px}a{color:inherit}mark{background:#f3e5cf;color:#804824;padding:3px 6px}#bearing{background:#fffef9;border-radius:24px;padding:9px 13px}#bearing span{display:inline-block;font-size:18px}#hint{font-size:11px;background:#ffffffbe;padding:6px;border-radius:6px}
+@media(max-width:820px){main{display:block;height:auto}section{height:62dvh}header{height:62px}header small{max-width:135px;text-align:right;font-size:9px}strong{font-size:26px}aside{padding:16px}nav,footer{left:6px;right:6px}button{font-size:12px;padding:7px}#hint{display:none}#tags button{font-size:10px;padding:3px 6px}}
+</style>
+<header><strong>The Ethilon</strong><small>Sports & Social Club　 /　 Khammam</small></header>
+<main><section><canvas></canvas><div id=tags></div><nav><div><button onclick="homeView()">3D view</button><button onclick="homeView(true)">Plan</button><button id=roof onclick="cut=!cut;build();draw()">Cutaway</button></div><div><button id=labels onclick="show=!show;draw()">Labels</button></div></nav>
+<footer><div id=bearing>N <span id=arrow>↑</span></div><div id=hint>Drag to orbit · Shift + drag to pan · Scroll to zoom</div><div><button onclick="zoom(.8)">−</button><button onclick="homeView()">Fit</button><button onclick="zoom(1.25)">+</button></div></footer></section>
+<aside><div class=row id=tabs></div><div id=info></div></aside></main>
+<script>
+const $=id=>document.getElementById(id),canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d'),pi=Math.PI,{sin,cos}=Math
+let cut=false,show=true,angle,pitch,scale,X,Y,dx,dy,faces=[],active=-1,tab=0
+const zones=[
+['Indoor hall',56,231,36,180,'60 × 120','Four illustrative 44 × 20 ft badminton courts. The long side runs west to east. Check clear height, runoffs, glare and exit routes with the sports designer.'],
+['Café',78,119,15,88,'40 × 30','A road-side social hub. A 12 × 30 ft service strip includes a kitchen at the southeast corner of the café. The remaining 840 sq ft is gross dining space.'],
+['Play lawn',201,77,1,180,'122 × 110','An open practice lawn beside arrival. Alternating turf strips mark the proposed extent. The drawing gives no field dimensions.'],
+['Open courts',174,228,4,170,'100 × 50 + 100 × 60','Two outdoor envelopes totalling 11,000 sq ft. The first shows recreational net play and the second a practice basketball layout. Confirm sports and clear zones before fixing lines.'],
+['Club pavilion',56,345,16,130,'80 × 60','Proposed addition. A 50 × 60 ft gym and 30 × 60 ft table tennis room share a shaded frontage. Room areas include walls.'],
+['Pool',169,483,2,144,'60 × 40','Five illustrative lanes across 2,400 sq ft of water. The adjacent 60 × 24 ft block allows two 20 × 24 ft changing suites, a 10 × 24 ft accessible WC / shower zone and 10 × 24 ft plant bay. Validate plant capacity and supervision.'],
+['Arrival',55,50,3,140,'West road','The central drive follows the main exit in the sketch. Entry sharing is assumed. The southern emergency spur needs a verified connection beyond the boundary. Cars show scale only.']]
+zones.push(
+['Restrooms',169,446,3,79,'60 × 24','Two changing suites with lockers, benches, showers and WCs. The blue room beside the twin plant tanks reserves space for an accessible WC and shower. Fixture counts, clearances and ventilation need design review.'],
+['Roofscape',56,231,34,182,'60 × 120','The hall canopy combines twin photovoltaic arrays, a central daylight strip and a turquoise perimeter fascia. Solar output, structural capacity and glare control require engineering.'],
+['Garden',180,367,6,134,'94 × 82','A proposed garden connects the court walk to the pool. A timber pergola shades the central seating deck. Four planted beds flank a cross path.'],
+['Kitchen',64,119,3,43,'12 × 30','The service strip includes cooking, wash-up, cold storage and a prep island. The opening to the dining room is shown in cutaway.'])
+function face(p,c,k=1){
+let n=parseInt(c,16),rgb=[n>>16,n>>8&255,n&255].map(v=>Math.min(255,v*k)|0)
+faces.push([p,255<<24|rgb[2]<<16|rgb[1]<<8|rgb[0]])}
+function slab(x,y,w,d,c,z=.1){face([[x,y,z],[x+w,y,z],[x+w,y+d,z],[x,y+d,z]],c)}
+function box(x,y,w,d,h,c,z=0){
+let p=[[x,y,z],[x+w,y,z],[x+w,y+d,z],[x,y+d,z]],q=p.map(([a,b])=>[a,b,z+h])
+face(q,c);for(let i=0;i<4;i++){let j=(i+1)%4;face([p[i],p[j],q[j],q[i]],c,[.82,.68,.63,.92][i])}}
+const white='fff9e6',wood='cd8550',dark='254745'
+function tree(x,y,r){
+box(x-1,y-1,2,2,9,wood)
+for(let i=0;i<7;i++){let pt=(j,t,z)=>[x+r*t*cos(j*2*pi/7),y+r*t*sin(j*2*pi/7),z]
+face([pt(i,1,10),pt(i+1,1,10),pt(0,0,12+r)],i%2?'568052':'709450',.88+.16*cos(i))
+face([pt(i,1,10),pt(i+1,1,10),pt(0,0,5)],'38644c')
+face([[x+5,y+6,.24],pt(i,1,.24),pt(i+1,1,.24)],'74956a')}}
+function house(x,y,w,d,h,parts=[]){
+slab(x-4,y-4,w+8,d+8,'d6c4a5',.3);slab(x,y,w,d,'e5cfab',.5)
+if(!cut){
+let l=h*.44,t=h*.27
+face([[x+w,y,.26],[x+w+l,y+t,.26],[x+w,y+t,.26]],'849773')
+slab(x+w,y+t,l,d,'849773',.28);slab(x+l,y+d,w,t,'849773',.28)}
+let a=cut?2:h
+for(let yy of [y,y+d-1]){
+if(x===139){for(let [o,l] of [[0,8],[12,16],[32,10],[46,6],[56,4]])box(x+o,yy,l,1,a,white)
+for(let o of [8,28,42,52])if(!cut)box(x+o,yy,4,1,h-8,white,8)}
+else box(x,yy,w,1,a,white)}
+box(x,y,1,d,a,'f2e5cb');for(let j of [0,d/2+4])box(x+w-1,y+j,1,d/2-4,a,'538081')
+if(!cut)box(x+w-1,y+d/2-4,1,8,h-9,'538081',9)
+slab(x+w-1,y+d/2-4,x>120?4:Math.max(8,102-x-w),8,'f3d6a6',.56)
+for(let s of parts)if(x===139)box(x+s,y,.6,d,cut?3:h,white);else for(let j of [0,d/2+3])box(x+s,y+j,.6,d/2-3,cut?3:h,white)
+if(!cut){
+for(let j=0;j<d;j+=6)if(Math.abs(j-d/2)>=4)box(x+w,y+j,.9,1,h,wood)
+box(x-2,y-2,w+6,d+4,1.3,white,h)
+for(let j=0;j<w;j+=5)box(x+j,y-2,.4,d+4,.4,'c1cabb',h+1.3)
+box(x-2,y-2,w+6,d+4,.65,'159e98',h+.25)
+for(let i=3;i<w-6;i+=6)for(let j=4;j<d-8;j+=9)if(Math.abs(i+2.5-w/2)>5)box(x+i,y+j,5.6,8.5,.38,(i+j)%2?'254861':'29536c',h+1.75)
+box(x+w/2-2,y+3,4,d-6,.8,'8edade',h+1.75)
+box(x+w,y,6,d,.8,wood,10)
+for(let j=0;j<d;j+=12)if(Math.abs(j-d/2)>=4)box(x+w+5,y+j,.6,.6,10,dark)
+}}
+function lines(x,y,w,d,z){for(let a of [x,x+w])slab(a,y,.35,d,white,z)
+for(let a of [y,y+d])slab(x,a,w,.35,white,z)}
+function net(x,y,d){for(let a of [y,y+d])box(x,a,.5,.5,6,dark);box(x,y,.2,d,.4,white,5.5);for(let j=1;j<d;j++)box(x,y+j,.14,.14,3,dark,2.5)}
+function build(){
+faces=[]
+let p=[[0,0,0],[299,0,0],[215.79,602.28,0],[0,440,0]]
+face(p,'abc58a')
+for(let i=0;i<4;i++){let a=p[i],b=p[(i+1)%4];face([a,b,[b[0],b[1],-5],[a[0],a[1],-5]],'997557')}
+slab(-22,-34,345,30,'677573');for(let i=-16;i<315;i+=22)slab(i,-20,11,.65,white,.2)
+slab(102,-5,22,465,'89918a');slab(0,142,246,18,'9da295',.15)
+slab(98,0,4,451,'f5dfb7',.25);slab(124,0,5,455,'f5dfb7',.25)
+slab(99,422,111,9,'efdbb6',.27)
+slab(8,10,94,81,'a4a99f')
+for(let i=0;i<9;i++)for(let j of [14,68]){
+let x=10+i*9;slab(x,j,.35,17,white,.22)
+if((i+j)%3){box(x+1,j,6,15,3,[white,'985840','37565d','d7bb86'][i%4]);box(x+1.3,j+3,5.4,8,2,'426066',3);slab(x+1.4,j+4,5.2,5,white,5.1)}}
+for(let i=0;i<11;i++)slab(140,20+10*i,122,10,i%2?'73a464':'7cae67')
+lines(144,24,114,102,.24)
+house(58,104,40,30,13,[12])
+for(let i=0;i<3;i++)for(let j=0;j<3;j++){let x=73+i*8,y=108+j*9;box(x,y,4,4,3,wood);for(let s of [-2,5])box(x+s,y+1,1.5,2,2,dark)}
+box(59,105,2,27,3,'839694');box(62,106,5,3,6,'607679');box(64,114,2.5,10,3,wood)
+for(let y of [126,128,130])box(59.4,y,1.4,1.4,.2,dark,3)
+box(59.2,112,1.6,4,.2,'d8f2ef',3)
+house(26,171,60,120,32)
+for(let j=0;j<4;j++){let y=176+j*30;slab(29,y-3,54,26,'287561',.7);lines(34,y,44,20,.85);net(56,y,20)
+for(let i of [2.5,15.5,28.5,41.5])slab(34+i,y,.26,20,white,.85)
+for(let i of [1.5,18.5])slab(34,y+i,44,.26,white,.85)
+for(let i of [34,62.5])slab(i,y+10,15.5,.26,white,.85)}
+for(let [y,d,c] of [[170,50,'427d91'],[232,60,'ca7952']]){
+slab(130,y,100,d,c);lines(137,y+6,86,d-12,.25);slab(180,y+6,.4,d-12,white,.25)
+if(d==50)net(180,y+4,42)
+else for(let i of [137,207]){lines(i,y+22,16,16,.3);box(i==137?135:225,y+30,.6,.6,12,dark);box(i==137?135:225,y+27,.5,6,4,white,9)}
+for(let x of [131,229])for(let b of [y,y+d]){box(x,b,.6,.6,21,dark);box(x-2,b,4,1,2,white,21)}}
+house(16,315,80,60,16,[50])
+for(let j=0;j<3;j++){box(76,323+j*19,9,5,2.6,'326588');box(80.4,323+j*19,.2,5,.6,white,2.6)}
+for(let i=0;i<5;i++)for(let j=0;j<3;j++){box(22+i*8,322+j*16,4,9,1,dark);box(22+i*8,322+j*16,4,.6,4,'718481')}
+house(139,434,60,24,12,[20,40,50])
+slab(140,435,58,22,'c2d8d4',.58);slab(180,435,9,22,'86bec8',.61)
+for(let x of [140,160,180]){
+for(let y of [436,443]){
+box(x,y,5,5,.15,'83c5c7',.7);box(x,y+5,5,.25,3,dark);box(x,y+1,1,3,3.3,white)
+if(y===436){box(x+1,y+1.5,2,2,1.8,white);box(x+1.3,y+1.9,1.3,1.2,.1,'659293',1.8)}
+else {box(x+1,y+2,.2,.2,5,dark);box(x+1,y+2,1,.6,.2,dark,5)}}
+box(x,452,3,3,3,white);box(x+.5,452.5,2,2,.2,'48888e',3)
+if(x<180){for(let j=0;j<8;j++)box(x+16,436+2.5*j,2.6,2.3,5,j%2?wood:'bf7648')
+box(x+12,442,2,10,2,wood)}}
+for(let y of [440,449])box(191,y,6,6,5,'497881')
+slab(133,326,94,82,'78a46e');slab(124,363,102,8,'ebd5b6',.32);slab(176,315,8,119,'ebd5b6',.33)
+for(let x of [135,192])for(let y of [328,379]){
+box(x,y,33,27,1,'527e55')
+for(let j=0;j<6;j++){box(x+j*5+1,y+2,4,3,2,j%2?'ea9656':'dec258');box(x+j*5+1,y+21,4,3,2,'be715d')}
+for(let j of [7,25])tree(x+j,y+13,7)}
+box(165,355,30,24,.7,wood)
+for(let x of [166,193])for(let y of [356,377])box(x,y,1,1,11,dark)
+for(let y of [359,373])box(170,y,20,2,2,white)
+if(!cut)for(let i=0;i<12;i++)box(164,355+i*2,32,1,1,wood,11)
+slab(130,459,78,54,'e3c79d',.4);slab(139,463,60,40,'32abb9',.55)
+for(let i=0;i<5;i++){slab(141,467+i*8,56,.6,'19758c',.64);if(i)slab(139,463+i*8,60,.4,white,.66)}
+for(let i=0;i<7;i++)box(140+i*9,506,4,6,1,white)
+for(let i=0;i<13;i++)tree(10,169+i*20,6+i%3)
+for(let i=0;i<22;i++)tree(285-i*2.76,10+i*20,6+i%4)
+for(let i=0;i<6;i++){tree(142+i*22,9,6);tree(139+i*16,309,6);tree(18+i*15,399,7)}
+for(let i=0;i<5;i++)tree(10+i*10,125,5)
+for(let i=0;i<8;i++)slab(103+i*2.6,26,1.4,6,white,.4)
+for(let i of [102,122])box(i,3,2,3,17,wood)
+box(101,2,24,5,2,dark,17)
+}
+function homeView(plan=false){angle=plan?0:.73;pitch=plan?pi/2:.85;X=151;Y=267;dx=dy=0;scale=1;active=-1;cut=plan;build();panel();draw()}
+function zoom(k){scale=Math.max(.55,Math.min(14,scale*k));draw()}
+function draw(){
+let w=canvas.clientWidth,h=canvas.clientHeight,r=Math.min(2,1400/Math.max(w,h)),W=canvas.width=Math.round(w*r),H=canvas.height=Math.round(h*r)
+let im=ctx.createImageData(W,H),buf=new Uint32Array(im.data.buffer),depth=new Float32Array(W*H).fill(-Infinity)
+let c=cos(angle),s=sin(angle),u=sin(pitch),v=cos(pitch),m=scale*r*Math.min(w/(pitch===pi/2?360:670),(h-90)/(pitch===pi/2?670:520))
+function proj([x,y,z]){x-=X;y-=Y;let q=x*s+y*c;return [W/2+dx*r+(x*c-y*s)*m,H/2+dy*r+(q*u-z*v)*m,q*v+z*u]}
+function tri([x,y,z],[a,b,d],[e,f,g],color){
+a-=x;b-=y;d-=z;e-=x;f-=y;g-=z;let det=a*f-b*e;if(Math.abs(det)<.001)return
+let lo=Math.max(0,Math.ceil(x+Math.min(0,a,e))),hi=Math.min(W-1,Math.floor(x+Math.max(0,a,e))),end=Math.min(H-1,Math.floor(y+Math.max(0,b,f)))
+for(let j=Math.max(0,Math.ceil(y+Math.min(0,b,f)));j<=end;j++)
+for(let i=lo;i<=hi;i++){let l=((i-x)*f-(j-y)*e)/det,t=((j-y)*a-(i-x)*b)/det
+if(l<-.00001||t<-.00001||l+t>1.00001)continue
+let k=j*W+i,B=z+l*d+t*g;if(B>=depth[k]){depth[k]=B;buf[k]=color}}}
+for(let [p,col] of faces){let q=p.map(proj);tri(q[0],q[1],q[2],col);if(q.length===4)tri(q[0],q[2],q[3],col)}
+ctx.putImageData(im,0,0)
+$('arrow').style.transform='rotate('+(90+Math.atan2(s*u,c)*180/pi)+'deg)'
+$('roof').classList.toggle('on',cut);$('labels').classList.toggle('on',show)
+$('tags').innerHTML=''
+let used=[]
+if(show)zones.forEach(([n,x,y,z],i)=>{if(active>=0||i===8||i===10)return;let [a,b]=proj([x,y,z]);a/=r;b/=r
+if(a<25||a>w-25||b<68||b>h-52||used.some(([x,y])=>Math.abs(x-a)<(w<500?64:87)&&Math.abs(y-b)<30))return
+used.push([a,b]);$('tags').innerHTML+='<button style="left:'+a+'px;top:'+b+'px" onclick="focusZone('+i+')">'+n+'</button>'})
+}
+function focusZone(i){active=i;tab=0;let [,x,y,z,d]=zones[i];X=x;Y=y;dx=dy=0;angle=.35;pitch=1.03;scale=475/d;cut=[0,1,4,7,10].includes(i);build();panel();draw()}
+let drag
+canvas.onpointerdown=e=>{drag=[e.clientX,e.clientY,e.shiftKey];canvas.setPointerCapture(e.pointerId)}
+canvas.onpointermove=e=>{if(!drag)return;let a=e.clientX-drag[0],b=e.clientY-drag[1];if(drag[2]){dx+=a;dy+=b}else{angle+=a*.008;pitch=Math.max(.19,Math.min(pi/2,pitch+b*.008))}drag[0]=e.clientX;drag[1]=e.clientY;draw()}
+canvas.onlostpointercapture=()=>drag=null
+canvas.onwheel=e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*.0015))}
+const costs=[['Indoor hall',1,60,95],['Outdoor base + finish',11000,175,205],['Pool',2400,1300,2200],['Café, pavilion & wet block',7440,1800,2600],['Site works & utilities',1,35,70],['Equipment & fit-out',1,20,45]]
+function total(){
+let t=[0,0];costs.forEach((a,i)=>t.forEach((_,j)=>{let el=$('i'+i+j);a[j+2]=Math.max(0,+el.value);t[j]+=a[j+2]*(a[1]===1?1:a[1]/100000)}))
+$('sum').textContent=costs.some(a=>a[2]>a[3])?'Check low / high rates': '₹'+t.map(a=>(a*1.12/100).toFixed(2)).join(' – ')+' cr'}
+function panel(){
+$('tabs').innerHTML=['Explore','Areas','Vastu','Budget'].map((n,i)=>'<button class="'+(i===tab?'on':'')+'" onclick="tab='+i+';panel()">'+n+'</button>').join('')
+let q=zones[active]
+$('info').innerHTML=[
+(active<0?'<h1>From road to water</h1><p>A shaded walk links the west gate to the courts, club pavilion and northeast pool. Select a place to explore its interior, roof or garden.</p>':'<h1>'+q[0]+'</h1><small>'+q[4]+' '+(active===6?'':'ft')+'</small><p>'+q[5]+'</p><button onclick="homeView()">← Campus</button>')+
+'<h2>Campus guide</h2>'+zones.map(([n,,,,,d],i)=>'<button class=item onclick="focusZone('+i+')"><b>0'+(i+1)+'</b>'+n+'<span>'+d+' ↗</span></button>').join('')+'<p><mark>Concept 02 · Survey pending</mark></p>',
+'<h1>Area schedule</h1><small>Single storey · Gross sq ft</small>'+[['Badminton hall',7200],['Café incl. kitchen',1200],['Gym + table tennis*',4800],['Pool support*',1440],['Total enclosed',14640],['Outdoor courts',11000],['Pool water',2400],['Practice lawn*',13420]].map(([n,v])=>'<div class=item>'+n+'<span>'+v.toLocaleString('en-IN')+'</span></div>').join('')+'<p>* Proposed. Footprints exclude overhangs, decks and circulation. Net usable areas await wall and service design.</p><h2>Boundary study</h2><p>West 299 ft · South 440 ft · North 608 ft · East 270 ft. Assuming a square southwest corner yields about 137,515 sq ft. The sketch is schematic and side lengths alone cannot fix angles. Confirm the survey before setting out.</p>',
+'<h1>West arrival</h1><p>Plan view follows the sketch. West is up, north right, east down and south left.</p><button onclick="homeView(true)">View plan</button><h2>Northeast water</h2><p>The pool stays in the northeast. Its service block sits immediately west to keep the far corner open.</p><h2>Southern buildings</h2><p>The enclosed sports hall anchors the south. The southwest stays mostly open for vehicles, a compromise with the traditional preference for heavier mass there.</p><h2>Kitchen & centre</h2><p>The kitchen occupies the café’s southeast corner. The café itself is southwest on campus. Keep the centre open along the circulation spine where practical. Consider moving the gate north along the west frontage only after traffic review.</p><p>Traditional design preferences only. Verify bearings, fire access, drainage, accessible routes and pool safety separately.</p>',
+'<h1 id=sum></h1><small>Includes 12% contingency</small><p>Edit low and high inputs to test bids. Changes last until reload.</p>'+costs.map(([n,m,l,h],i)=>'<article>'+n+'<div class=row><small>'+(m===1?'₹ lakh':m+' ft² × ₹')+'</small>'+[l,h].map((a,j)=>'<input aria-label="'+n+(j?' high':' low')+'" type=number min=0 id=i'+i+j+' value='+a+' oninput="total()">').join('')+'</div></article>').join('')+'<p>Excludes GST, land, rent, professional fees, approvals, financing, escalation and operations. Solar and pergola upgrades are unpriced. Site works cover parking, paths, fencing, lighting, landscaping and drainage as a lump sum.</p><h2>Rate basis</h2><p>Indicative comparisons only. <a href="https://www.starksports.in/blog/indoor-multi-sport-hall-construction-cost-india">Stark Sports</a> for a similar steel hall, <a href="https://champcourts.com/blogs/guides/sports-court-construction-hyderabad">ChampCourts</a> for acrylic over concrete and <a href="https://www.spectroaqua.com/swimming-pool-construction.html">Spectro Aqua</a> for the pool starting rate. Pool upper rate and all other amounts are planning assumptions. Confirm local bids, pool systems and soil conditions.</p>'][tab]
+if(tab===3)total();document.querySelector('aside').scrollTop=0}
+window.onresize=draw;homeView()
+</script></html>
