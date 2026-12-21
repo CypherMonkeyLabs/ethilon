@@ -1,0 +1,131 @@
+:root {
+  --bg: #fff6ec;
+  --panel: #fffdf9;
+  --ink: #2b3d45;
+  --muted: #6a7d86;
+  --line: #f0d8c6;
+  --peach: #ffd5c6;
+  --mint: #c9f3df;
+  --sky: #c9e9ff;
+  --lilac: #e5d6ff;
+  --lemon: #ffe9a8;
+  --coral: #ff9f8a;
+  --shadow: 0 10px 30px #e8b89a33;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  background:
+    radial-gradient(circle at 12% 0%, #ffe3f0 0, transparent 28%),
+    radial-gradient(circle at 90% 8%, #d9f4ff 0, transparent 26%),
+    radial-gradient(circle at 70% 100%, #e5ffd8 0, transparent 30%),
+    var(--bg);
+  color: var(--ink);
+  font: 14px/1.45 "Trebuchet MS", "Segoe UI", sans-serif;
+}
+
+#boot {
+  position: fixed; inset: 0; z-index: 20;
+  display: grid; place-items: center;
+  background: #fff8f1ee; color: var(--ink); font-size: 18px;
+}
+#boot[hidden] { display: none; }
+
+.top {
+  display: flex; align-items: center; gap: 16px;
+  padding: 10px 16px;
+  background: linear-gradient(90deg, #fff, #fff4ea 40%, #eef9ff);
+  border-bottom: 3px solid transparent;
+  border-image: linear-gradient(90deg, #ffb4a8, #ffe08a, #9be7c4, #9fd4ff, #d4b8ff) 1;
+}
+.brand { display: flex; flex-direction: column; min-width: 220px; }
+.brand strong { font: 28px/1 Georgia, serif; letter-spacing: -0.5px; }
+.brand span, .labnote, .muted, small { color: var(--muted); }
+.labnote { margin: 0; flex: 1; font-size: 12px; }
+.top-actions, .row, .toolbar, .group, .hud { display: flex; gap: 6px; align-items: center; }
+.wrap { flex-wrap: wrap; }
+
+.studio {
+  display: grid;
+  grid-template-columns: 260px minmax(420px, 1fr) 290px;
+  height: calc(100dvh - 86px);
+}
+.panel {
+  background: #fffdfacc;
+  backdrop-filter: blur(10px);
+  overflow: auto;
+  padding: 14px;
+  border-right: 1px solid var(--line);
+}
+.panel.right { border-right: 0; border-left: 1px solid var(--line); }
+.panel h2 { margin: 14px 0 8px; font: 18px Georgia, serif; }
+.panel h3 { margin: 10px 0 6px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: #c56b58; }
+.stack { display: grid; gap: 6px; }
+.panel label { display: grid; gap: 4px; margin: 8px 0; font-size: 12px; color: var(--muted); }
+.panel input, .panel select { width: 100%; }
+
+button, select, input {
+  font: inherit; color: var(--ink);
+  border: 1px solid #efd3c2;
+  background: #fff;
+  border-radius: 10px;
+  padding: 7px 10px;
+}
+button { cursor: pointer; }
+button:hover, button.on {
+  background: linear-gradient(180deg, #fff, #ffe8d8);
+  border-color: #ffb59f;
+}
+.preset, .method {
+  display: grid; text-align: left; gap: 2px;
+  background: #fff;
+}
+.preset span, .method span, .layer span { color: var(--muted); font-size: 11px; }
+.chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.chips button { font-size: 12px; padding: 5px 8px; background: #fff7f1; }
+.layer { display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; align-items: center; }
+.layer span { grid-column: 2; }
+
+.stage { position: relative; min-width: 0; background: #dff3ff; }
+#viewport, #viewport canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.toolbar {
+  position: absolute; z-index: 2; left: 10px; right: 10px; top: 10px;
+  flex-wrap: wrap;
+}
+.group {
+  background: #fffdf6e8;
+  border: 1px solid #f3d7c4;
+  border-radius: 14px;
+  padding: 4px;
+  box-shadow: var(--shadow);
+}
+.hud {
+  position: absolute; z-index: 2; left: 10px; right: 10px; bottom: 10px;
+  justify-content: space-between;
+  background: #fffdf6e6;
+  border: 1px solid #f3d7c4;
+  border-radius: 14px;
+  padding: 8px 12px;
+  box-shadow: var(--shadow);
+}
+.hud div { display: grid; }
+.hud b { font-size: 13px; }
+
+table { width: 100%; border-collapse: collapse; font-size: 12px; }
+td { padding: 5px 0; border-bottom: 1px solid #f3e2d4; }
+td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+tr.total td { font-weight: 700; }
+
+.status {
+  height: 28px; display: flex; align-items: center;
+  padding: 0 16px; font-size: 12px; color: var(--muted);
+  background: #fff8f1; border-top: 1px solid var(--line);
+}
+
+@media (max-width: 980px) {
+  .studio { grid-template-columns: 1fr; height: auto; }
+  .stage { height: 62dvh; }
+  .panel { max-height: none; }
+  .labnote { display: none; }
+}
