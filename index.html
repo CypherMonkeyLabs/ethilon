@@ -1,4 +1,4 @@
-<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>The Ethilon | Campus study</title>
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>The Ethilon · Walk the campus | Khammam</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f9f8f2;color:#183b35;font:14px/1.5 system-ui}header,nav,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:6px}header{height:76px;padding:0 3%;background:#123d36;color:ivory}strong{font:32px Georgia;letter-spacing:-1px}small,b{font:600 10px system-ui;letter-spacing:1.6px;text-transform:uppercase}main{display:grid;grid-template-columns:1fr 360px;height:calc(100dvh - 76px)}section{position:relative;overflow:hidden;background:radial-gradient(ellipse,#fffef5,#dce3da)}canvas,#tags{position:absolute;width:100%;height:100%;touch-action:none;cursor:grab}#tags{pointer-events:none}button,input{font:inherit;color:inherit;border:1px solid #cbd4ca;background:#fffef9;border-radius:7px;padding:8px 11px;cursor:pointer}button:hover,.on{background:#19564a;color:white}nav,footer{position:absolute;left:16px;right:16px;pointer-events:none}nav{top:16px}footer{bottom:16px}nav div,footer div{display:flex;gap:4px;pointer-events:auto}aside{padding:24px;overflow:auto;border-left:1px solid #ced6ce}h1{font:34px/1.08 Georgia;margin:18px 0 10px}h2{font:24px Georgia;margin:20px 0 6px}p{color:#536961}article{border-top:1px solid #d5dbd2;padding:14px 0}.item{width:100%;display:flex;text-align:left;align-items:center;gap:10px;padding:10px 4px;background:none;border:0;border-bottom:1px solid #dce0d6;border-radius:0}.item span{margin-left:auto;font-size:12px}.item b{color:#ad6839}#tags button{position:absolute;transform:translate(-50%,-100%);pointer-events:auto;background:#123d36;color:white;border:1px solid ivory;border-radius:30px;font-size:11px;padding:4px 9px;white-space:nowrap;box-shadow:0 3px 9px #143b3630}#tags button:hover{background:#af572f}#tabs button{font-size:12px;padding:7px 9px}input{width:75px}a{color:inherit}mark{background:#f3e5cf;color:#804824;padding:3px 6px}#bearing{background:#fffef9;border-radius:24px;padding:9px 13px}#bearing span{display:inline-block;font-size:18px}#hint{font-size:11px;background:#ffffffbe;padding:6px;border-radius:6px}
 @media(max-width:820px){main{display:block;height:auto}section{height:62dvh}header{height:62px}header small{max-width:135px;text-align:right;font-size:9px}strong{font-size:26px}aside{padding:16px}nav,footer{left:6px;right:6px}button{font-size:12px;padding:7px}#hint{display:none}#tags button{font-size:10px;padding:3px 6px}}
@@ -6,23 +6,30 @@
 <header><strong>The Ethilon</strong><small>Sports & Social Club　 /　 Khammam</small></header>
 <main><section><canvas></canvas><div id=tags></div><nav><div><button onclick="homeView()">3D view</button><button onclick="homeView(true)">Plan</button><button id=roof onclick="cut=!cut;build();draw()">Cutaway</button></div><div><button id=labels onclick="show=!show;draw()">Labels</button></div></nav>
 <footer><div id=bearing>N <span id=arrow>↑</span></div><div id=hint>Drag to orbit · Shift + drag to pan · Scroll to zoom</div><div><button onclick="zoom(.8)">−</button><button onclick="homeView()">Fit</button><button onclick="zoom(1.25)">+</button></div></footer></section>
-<aside><div class=row id=tabs></div><div id=info></div></aside></main>
+<aside><div class=row id=tabs></div><button id=enter>Walk in 3D →</button><div id=info></div></aside></main>
 <script>
 const $=id=>document.getElementById(id),canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d'),pi=Math.PI,{sin,cos}=Math
 let cut=false,show=true,angle,pitch,scale,X,Y,dx,dy,faces=[],active=-1,tab=0
 const zones=[
-['Indoor hall',56,231,36,180,'60 × 120','Four illustrative 44 × 20 ft badminton courts. The long side runs west to east. Check clear height, runoffs, glare and exit routes with the sports designer.'],
-['Café',78,119,15,88,'40 × 30','A road-side social hub. A 12 × 30 ft service strip includes a kitchen at the southeast corner of the café. The remaining 840 sq ft is gross dining space.'],
-['Play lawn',201,77,1,180,'122 × 110','An open practice lawn beside arrival. Alternating turf strips mark the proposed extent. The drawing gives no field dimensions.'],
-['Open courts',174,228,4,170,'100 × 50 + 100 × 60','Two outdoor envelopes totalling 11,000 sq ft. The first shows recreational net play and the second a practice basketball layout. Confirm sports and clear zones before fixing lines.'],
-['Club pavilion',56,345,16,130,'80 × 60','Proposed addition. A 50 × 60 ft gym and 30 × 60 ft table tennis room share a shaded frontage. Room areas include walls.'],
-['Pool',169,483,2,144,'60 × 40','Five illustrative lanes across 2,400 sq ft of water. The adjacent 60 × 24 ft block allows two 20 × 24 ft changing suites, a 10 × 24 ft accessible WC / shower zone and 10 × 24 ft plant bay. Validate plant capacity and supervision.'],
-['Arrival',55,50,3,140,'West road','The central drive follows the main exit in the sketch. Entry sharing is assumed. The southern emergency spur needs a verified connection beyond the boundary. Cars show scale only.']]
-zones.push(
-['Restrooms',169,446,3,79,'60 × 24','Two changing suites with lockers, benches, showers and WCs. The blue room beside the twin plant tanks reserves space for an accessible WC and shower. Fixture counts, clearances and ventilation need design review.'],
-['Roofscape',56,231,34,182,'60 × 120','The hall canopy combines twin photovoltaic arrays, a central daylight strip and a turquoise perimeter fascia. Solar output, structural capacity and glare control require engineering.'],
-['Garden',180,367,6,134,'94 × 82','A proposed garden connects the court walk to the pool. A timber pergola shades the central seating deck. Four planted beds flank a cross path.'],
-['Kitchen',64,119,3,43,'12 × 30','The service strip includes cooking, wash-up, cold storage and a prep island. The opening to the dining room is shown in cutaway.'])
+['Exit B',66,5,16,83,'West road','Road exit above the marked arrival lane. The exact gate alignment and emergency access require verification.'],
+['Watchman room',32,73,12,49,'20 × 16','One proposed guard room overlooks the exit and parking approach.'],
+['Café',26,28,15,72,'35 × 40','A 1,400 sq ft café with dining tables and a separate kitchen strip on its south side.'],
+['Washrooms',26,114,13,65,'32 × 36','Proposed toilet and shower bays, lockers and basins. Fixture counts, accessibility, privacy and drainage need review.'],
+['Parking',125,70,4,168,'85 × 126','Central parking rectangle between the service lane and cricket ground. Cars indicate scale only.'],
+['Cricket',228,77,1,154,'Ø 110','Circular practice ground with a central wicket. Confirm ball containment and separation from vehicles.'],
+['Indoor hall',32,226,33,168,'60 × 120','Four badminton courts with nets running across the north–south playing axis. The avenue follows the north side of the hall.'],
+['Seven courts',160,250,1,226,'150 × 160','Two tennis, four pickleball and one reduced practice basketball court. Compact study only. Check clear zones and fencing before simultaneous play.'],
+['Tennis × 2',135,220,1,145,'36 × 78 each','Two doubles layouts with service boxes. The compact surround is provisional.'],
+['Basketball',210,220,1,128,'42 × 78','Two baskets and a reduced recreational court. A regulation envelope needs more space.'],
+['Pickleball × 4',160,300,1,180,'20 × 44 each','Four parallel courts with two-tone non-volley zones and individual nets.'],
+['Sand volleyball',120,360,1,97,'68 × 38','Sand practice pad with a central net. Verify excavation, drainage and safety surrounds.'],
+['Synthetic volleyball',193,360,1,97,'68 × 38','A separate hard-surface practice pad with attack lines and net.'],
+['Garden deck',159,407,9,138,'102 × 41','Provisional use for the unlabelled rectangle. A shaded path leads towards the pool.'],
+['Northeast pool',164,486,1,129,'40 × 80','Five illustrative lanes, a sun deck, palms and umbrellas. Pool plant, changing facilities near the water, supervision and barriers require separate design.'],
+['Gym + table tennis',22,340,16,103,'60 × 60','Optional pavilion carried over from the written brief. The location below the hall is a proposal.'],
+['Hall roof',32,226,35,170,'60 × 120','Solar canopy and a central daylight strip. This separate viewpoint does not establish roof access or load capacity.'],
+['Kitchen',15,28,3,51,'11 × 40','A prep island, counter and storage beside the dining room.']]
+;[zones[1],zones[2]]=[zones[2],zones[1]]
 function face(p,c,k=1){
 let n=parseInt(c,16),rgb=[n>>16,n>>8&255,n&255].map(v=>Math.min(255,v*k)|0)
 faces.push([p,255<<24|rgb[2]<<16|rgb[1]<<8|rgb[0]])}
@@ -45,13 +52,13 @@ face([[x+w,y,.26],[x+w+l,y+t,.26],[x+w,y+t,.26]],'849773')
 slab(x+w,y+t,l,d,'849773',.28);slab(x+l,y+d,w,t,'849773',.28)}
 let a=cut?2:h
 for(let yy of [y,y+d-1]){
-if(x===139){for(let [o,l] of [[0,8],[12,16],[32,10],[46,6],[56,4]])box(x+o,yy,l,1,a,white)
+if(false){for(let [o,l] of [[0,8],[12,16],[32,10],[46,6],[56,4]])box(x+o,yy,l,1,a,white)
 for(let o of [8,28,42,52])if(!cut)box(x+o,yy,4,1,h-8,white,8)}
 else box(x,yy,w,1,a,white)}
 box(x,y,1,d,a,'f2e5cb');for(let j of [0,d/2+4])box(x+w-1,y+j,1,d/2-4,a,'538081')
 if(!cut)box(x+w-1,y+d/2-4,1,8,h-9,'538081',9)
-slab(x+w-1,y+d/2-4,x>120?4:Math.max(8,102-x-w),8,'f3d6a6',.56)
-for(let s of parts)if(x===139)box(x+s,y,.6,d,cut?3:h,white);else for(let j of [0,d/2+3])box(x+s,y+j,.6,d/2-3,cut?3:h,white)
+slab(x+w-1,y+d/2-4,x===2?4:(x<0?12:54-x-w),8,'f3d6a6',.56)
+for(let s of parts)if(false)box(x+s,y,.6,d,cut?3:h,white);else for(let j of [0,d/2+3])box(x+s,y+j,.6,d/2-3,cut?3:h,white)
 if(!cut){
 for(let j=0;j<d;j+=6)if(Math.abs(j-d/2)>=4)box(x+w,y+j,.9,1,h,wood)
 box(x-2,y-2,w+6,d+4,1.3,white,h)
@@ -65,71 +72,146 @@ for(let j=0;j<d;j+=12)if(Math.abs(j-d/2)>=4)box(x+w+5,y+j,.6,.6,10,dark)
 function lines(x,y,w,d,z){for(let a of [x,x+w])slab(a,y,.35,d,white,z)
 for(let a of [y,y+d])slab(x,a,w,.35,white,z)}
 function net(x,y,d){for(let a of [y,y+d])box(x,a,.5,.5,6,dark);box(x,y,.2,d,.4,white,5.5);for(let j=1;j<d;j++)box(x,y+j,.14,.14,3,dark,2.5)}
+const outline=[[0,0],[300,0],[269,159],[220,565],[83,513],[83,483],[-30,438],[-3,150]]
+const poolAngle=.304
+function poolPoint(x,y,z){return [132+x*cos(poolAngle)-y*sin(poolAngle),455+x*sin(poolAngle)+y*cos(poolAngle),z]}
+function transform(fn,move){
+let start=faces.length;fn()
+for(let i=start;i<faces.length;i++)faces[i][0]=faces[i][0].map(p=>move(...p))}
+function circle(x,y,r,z,c,ring=false){
+let p=(i,r)=>[x+cos(pi*i/32)*r,y+sin(pi*i/32)*r,z]
+for(let i=0;i<64;i++)face(ring?[p(i,r),p(i+1,r),p(i+1,r-.4),p(i,r-.4)]:[[x,y,z],p(i,r),p(i+1,r)],c)}
+function screenNet(x,y,w,h){
+for(let a of [x,x+w])box(a,y,.27,.27,h+.35,dark)
+box(x,y,w,.16,.15,white,h)
+for(let a=1;a<w;a++)box(x+a,y,.06,.06,h*.66,dark,h*.34)
+for(let z=h*.36;z<h;z+=.54)box(x,y,w,.06,.06,dark,z)}
+function palm(x,y,h){
+box(x-.48,y-.48,.96,.96,h,'936141')
+for(let j=0;j<11;j++){
+let a=j*2.4,l=8+j%4
+function leaf(t,w,z){return [x+cos(a)*l*t-sin(a)*w,y+sin(a)*l*t+cos(a)*w,h+z]}
+let base=leaf(0,0,0),tip=leaf(1,0,-3+j%5),mid=leaf(.54,0,2+j%3)
+for(let k of [-1,1]){
+let b=leaf(.5,k*1.4,1+j%3)
+face([base,mid,b],k===1?'417049':'61954d')
+face([b,mid,tip],k===1?'56864a':'7da854')}}}
 function build(){
 faces=[]
-let p=[[0,0,0],[299,0,0],[215.79,602.28,0],[0,440,0]]
-face(p,'abc58a')
-for(let i=0;i<4;i++){let a=p[i],b=p[(i+1)%4];face([a,b,[b[0],b[1],-5],[a[0],a[1],-5]],'997557')}
-slab(-22,-34,345,30,'677573');for(let i=-16;i<315;i+=22)slab(i,-20,11,.65,white,.2)
-slab(102,-5,22,465,'89918a');slab(0,142,246,18,'9da295',.15)
-slab(98,0,4,451,'f5dfb7',.25);slab(124,0,5,455,'f5dfb7',.25)
-slab(99,422,111,9,'efdbb6',.27)
-slab(8,10,94,81,'a4a99f')
-for(let i=0;i<9;i++)for(let j of [14,68]){
-let x=10+i*9;slab(x,j,.35,17,white,.22)
-if((i+j)%3){box(x+1,j,6,15,3,[white,'985840','37565d','d7bb86'][i%4]);box(x+1.3,j+3,5.4,8,2,'426066',3);slab(x+1.4,j+4,5.2,5,white,5.1)}}
-for(let i=0;i<11;i++)slab(140,20+10*i,122,10,i%2?'73a464':'7cae67')
-lines(144,24,114,102,.24)
-house(58,104,40,30,13,[12])
-for(let i=0;i<3;i++)for(let j=0;j<3;j++){let x=73+i*8,y=108+j*9;box(x,y,4,4,3,wood);for(let s of [-2,5])box(x+s,y+1,1.5,2,2,dark)}
-box(59,105,2,27,3,'839694');box(62,106,5,3,6,'607679');box(64,114,2.5,10,3,wood)
-for(let y of [126,128,130])box(59.4,y,1.4,1.4,.2,dark,3)
-box(59.2,112,1.6,4,.2,'d8f2ef',3)
-house(26,171,60,120,32)
-for(let j=0;j<4;j++){let y=176+j*30;slab(29,y-3,54,26,'287561',.7);lines(34,y,44,20,.85);net(56,y,20)
-for(let i of [2.5,15.5,28.5,41.5])slab(34+i,y,.26,20,white,.85)
-for(let i of [1.5,18.5])slab(34,y+i,44,.26,white,.85)
-for(let i of [34,62.5])slab(i,y+10,15.5,.26,white,.85)}
-for(let [y,d,c] of [[170,50,'427d91'],[232,60,'ca7952']]){
-slab(130,y,100,d,c);lines(137,y+6,86,d-12,.25);slab(180,y+6,.4,d-12,white,.25)
-if(d==50)net(180,y+4,42)
-else for(let i of [137,207]){lines(i,y+22,16,16,.3);box(i==137?135:225,y+30,.6,.6,12,dark);box(i==137?135:225,y+27,.5,6,4,white,9)}
-for(let x of [131,229])for(let b of [y,y+d]){box(x,b,.6,.6,21,dark);box(x-2,b,4,1,2,white,21)}}
-house(16,315,80,60,16,[50])
-for(let j=0;j<3;j++){box(76,323+j*19,9,5,2.6,'326588');box(80.4,323+j*19,.2,5,.6,white,2.6)}
-for(let i=0;i<5;i++)for(let j=0;j<3;j++){box(22+i*8,322+j*16,4,9,1,dark);box(22+i*8,322+j*16,4,.6,4,'718481')}
-house(139,434,60,24,12,[20,40,50])
-slab(140,435,58,22,'c2d8d4',.58);slab(180,435,9,22,'86bec8',.61)
-for(let x of [140,160,180]){
-for(let y of [436,443]){
-box(x,y,5,5,.15,'83c5c7',.7);box(x,y+5,5,.25,3,dark);box(x,y+1,1,3,3.3,white)
-if(y===436){box(x+1,y+1.5,2,2,1.8,white);box(x+1.3,y+1.9,1.3,1.2,.1,'659293',1.8)}
-else {box(x+1,y+2,.2,.2,5,dark);box(x+1,y+2,1,.6,.2,dark,5)}}
-box(x,452,3,3,3,white);box(x+.5,452.5,2,2,.2,'48888e',3)
-if(x<180){for(let j=0;j<8;j++)box(x+16,436+2.5*j,2.6,2.3,5,j%2?wood:'bf7648')
-box(x+12,442,2,10,2,wood)}}
-for(let y of [440,449])box(191,y,6,6,5,'497881')
-slab(133,326,94,82,'78a46e');slab(124,363,102,8,'ebd5b6',.32);slab(176,315,8,119,'ebd5b6',.33)
-for(let x of [135,192])for(let y of [328,379]){
-box(x,y,33,27,1,'527e55')
-for(let j=0;j<6;j++){box(x+j*5+1,y+2,4,3,2,j%2?'ea9656':'dec258');box(x+j*5+1,y+21,4,3,2,'be715d')}
-for(let j of [7,25])tree(x+j,y+13,7)}
-box(165,355,30,24,.7,wood)
-for(let x of [166,193])for(let y of [356,377])box(x,y,1,1,11,dark)
-for(let y of [359,373])box(170,y,20,2,2,white)
-if(!cut)for(let i=0;i<12;i++)box(164,355+i*2,32,1,1,wood,11)
-slab(130,459,78,54,'e3c79d',.4);slab(139,463,60,40,'32abb9',.55)
-for(let i=0;i<5;i++){slab(141,467+i*8,56,.6,'19758c',.64);if(i)slab(139,463+i*8,60,.4,white,.66)}
-for(let i=0;i<7;i++)box(140+i*9,506,4,6,1,white)
-for(let i=0;i<13;i++)tree(10,169+i*20,6+i%3)
-for(let i=0;i<22;i++)tree(285-i*2.76,10+i*20,6+i%4)
-for(let i=0;i<6;i++){tree(142+i*22,9,6);tree(139+i*16,309,6);tree(18+i*15,399,7)}
-for(let i=0;i<5;i++)tree(10+i*10,125,5)
-for(let i=0;i<8;i++)slab(103+i*2.6,26,1.4,6,white,.4)
-for(let i of [102,122])box(i,3,2,3,17,wood)
-box(101,2,24,5,2,dark,17)
+let p=outline.map(([x,y])=>[x,y,0])
+for(let i=0;i<p.length;i++){
+let a=p[i],b=p[(i+1)%p.length]
+face([[121,260,0],a,b],'a6c384')
+face([a,b,[b[0],b[1],-5],[a[0],a[1],-5]],'937653')}
+slab(-12,-32,324,32,'656f73')
+for(let i=0;i<300;i+=20)slab(i,-16,11,.7,white,.25)
+slab(53,0,27,147,'8e9895');slab(-2,142,267,16,'a0a696',.16);slab(63,142,18,293,'90958c',.18)
+slab(81,158,3,277,'f3e3c8',.22);slab(64,429,145,9,'edddc2',.24)
+for(let j=0;j<5;j++){slab(58,12+j*3,1,2,white,.3);slab(74,12+j*3,1,2,white,.3)}
+for(let x of [53,79])box(x,3,1,3,15,wood)
+if(!cut){box(52,2,29,4,2,dark,15);slab(52,2,29,4,'e5c9a4',14.98)}
+for(let i=0;i<7;i++)slab(54+i*3.6,32,2,7,white,.29)
+slab(83,9,85,126,'949e9d')
+for(let j of [15,49,83,115])for(let i=0;i<9;i++){
+let x=85+i*9;slab(x,j,.25,16,white,.27)
+if((i+j)%4){box(x+1,j,6,14,2.8,[white,'2a586f','345053','be633a','e3bd67'][(i+j)%5]);box(x+1.3,j+3,5.4,8,2,'35505c',2.8);slab(x+1.5,j+4,5,5,white,4.9)}}
+circle(228,77,55,.22,'619e57');circle(228,77,53,.24,white,true)
+for(let r of [45,35,25])circle(228,77,r,.35-r*.002,r===35?'609957':'70a762')
+slab(223,40,10,74,'debf89',.4)
+for(let y of [44,110]){slab(223,y,10,.25,white,.54);for(let x of [227,228,229])box(x,y,.16,.16,2.5,white)}
+house(2,166,60,120,32)
+for(let j=0;j<4;j++){let y=171+j*30;slab(5,y-3,54,26,'257764',.7);lines(10,y,44,20,.85);net(32,y,20)
+for(let a of [2.5,15.5,28.5,41.5])slab(10+a,y,.23,20,white,.85)
+for(let a of [1.5,18.5])slab(10,y+a,44,.23,white,.85)
+for(let a of [10,38.5])slab(a,y+10,15.5,.24,white,.85)
+for(let z=2.6;z<5.5;z+=.47)box(32,y,.06,20,.06,'c2d5d2',z)
+if(!cut){box(3.1,y-4,.3,25,12,'165352');box(3.1,y-4,.3,25,7,'467c94',16)}}
+slab(85,170,150,160,'327d77',.23)
+for(let x of [92,142]){
+slab(x,181,36,78,'3266a2',.36);lines(x,181,36,78,.48)
+for(let j of [4.5,31.5])slab(x+j,181,.25,78,white,.48)
+for(let j of [199,241])slab(x+4.5,j,27,.25,white,.48)
+slab(x+18,199,.25,42,white,.48);screenNet(x-3,220,42,3.5)}
+slab(185,170,50,100,'ac593f',.3);slab(189,181,42,78,'d07a4f',.38);lines(189,181,42,78,.49)
+circle(210,220,6,.52,white,true);slab(189,220,42,.22,white,.52)
+for(let k of [-1,1]){
+let y=220+k*39;lines(203,y-(k===1?16:0),14,16,.52);circle(210,y-k*16,6,.52,white,true)
+box(210,y+k*2,.6,.6,12,dark);box(207,y-k*3,6,.38,4,white,9);box(210,y-3, .3,6,.3,dark,10.5);circle(210,y-k*4,1.1,10,'e34216',true)}
+for(let i=0;i<4;i++){
+let x=93.75+i*37.5;slab(x,278,20,44,'28568d',.39);slab(x,293,20,14,'5fb7b9',.43);lines(x,278,20,44,.54)
+for(let y of [293,307])slab(x,y,20,.25,white,.54)
+for(let y of [278,307])slab(x+10,y,.25,15,white,.54)
+screenNet(x-1,300,22,3)}
+for(let x of [84.5,236])for(let y of [170,267,329]){
+box(x,y,.5,.5,22,dark);box(x-2,y,4,.6,2,'fffbd1',22)}
+for(let x of [86,159]){
+slab(x,341,68,38,x===86?'eaca93':'317892',.32)
+let w=x===86?52.5:59,d=w/2,a=x+34-w/2,b=360-d/2
+if(x!==86)slab(a,b,w,d,'cd7952',.4)
+lines(a,b,w,d,.52)
+transform(()=>screenNet(0,0,d+4,8),(u,v,z)=>[x+34+v,b-2+u,z])
+if(x!==86)for(let j of [-10,10])slab(x+34+j,b,.3,d,white,.52)}
+transform(()=>{
+slab(-9,-8,98,59,'debb8c',.38);slab(0,0,80,40,'2aabbc',.55)
+for(let j=0;j<5;j++){slab(2,j*8+4,76,.55,'196289',.62);if(j)slab(0,j*8,80,.28,white,.68)}
+for(let j=0;j<8;j++)box(j*10+3,43,4,6,1,white)
+for(let x of [8,28,48,68]){box(x,49,.36,.36,8,wood)
+for(let j=0;j<12;j++){let v=a=>[x+5*cos(a*pi/6),49+5*sin(a*pi/6),7];face([[x,49,9],v(j),v(j+1)],j%2?white:'db9650')}}
+for(let j=0;j<7;j++){palm(j*13,-11,16+j%3*3);palm(j*13,55,19+j%3*2)}
+},poolPoint)
+for(let j=0;j<13;j++)tree(-4-j*1.4,161+j*21,6)
+for(let j=0;j<14;j++)tree(263-j*2.5,160+j*18,5)
+for(let j=0;j<5;j++)tree(90+j*18,5,5)
+for(let j=0;j<9;j++)if(j!==2)palm(14+j*30,-3,17)
+for(let y=48;y<428;y+=42){box(81,y,.4,.4,12,dark);box(80,y,2,.5,.55,'fffbd1',12)}
+transform(()=>{house(22,11,20,16,11)
+box(25,14,3,9,3,wood);box(29,17,2,2,2,dark)
+},(x,y,z)=>[x,y+54,z])
+transform(()=>{house(9,42,35,40,14,[11])
+box(10,43,2,37,3,'849899');box(13,44,5,4,6,dark);box(14,56,2,12,3,wood)
+for(let y of [70,73,76])box(10.4,y,1.5,1.5,.15,dark,3)
+for(let x of [24,34])for(let y of [47,56,68,76]){
+box(x,y,4,3,3,wood);for(let a of [-2,5])box(x+a,y,1.5,2,2,dark)
+box(x+1.5,y+1,.9,.9,1,white,3);box(x+1.4,y+.9,1,1,1,'46834d',4)}
+},(x,y,z)=>[x,y-34,z])
+house(10,96,32,36,12)
+slab(11,97,30,34,'c8deda',.6)
+for(let y of [98,110,122]){
+slab(11,y,17,8,'94c3c8',.7)
+box(11,y+1,2,3,3,white);box(13,y+1,2,3,1.75,white);box(13.3,y+1.4,1.4,2,.1,'7aadb7',1.75)
+box(20,y+1,.24,.24,6,dark);box(20,y+1,1,.6,.2,dark,6)
+box(17,y,.35,5,cut?2:7,'658989');box(11,y+8,16,.35,cut?2:8,'628185')
+box(26,y,1,4,cut?2:8,'648683')}
+for(let y of [98,103,123,127]){box(37,y,3,3,3,white);box(37.5,y+.5,2,2,.2,'84b1ba',3)}
+for(let j=0;j<7;j++)box(26+j*2,97,1.9,2,5,wood)
+house(-8,310,60,60,16,[35])
+for(let j=0;j<3;j++){box(35,318+j*18,9,5,2.6,'326588');box(39.4,318+j*18,.2,5,.6,white,2.6)}
+for(let i=0;i<4;i++)for(let j=0;j<3;j++){box(-3+i*7,316+j*17,4,9,1,dark);box(-3+i*7,316+j*17,4,.6,4,'718481')}
+slab(108,387,102,41,'91af78',.24);slab(80,402,130,9,'e2c89f',.32)
+for(let x of [116,145,174])for(let y of [389,413]){
+box(x,y,24,11,1,'538357');tree(x+5,y+5,6);tree(x+18,y+5,6)
+for(let j=0;j<8;j++)box(x+j*3,y,2,2,2,j%2?'e6b253':'c75937')}
+for(let x of [130,185])for(let y of [402,410])box(x,y,.6,.6,10,wood)
+if(!cut)for(let j=0;j<28;j++)box(129+j*2,401,.8,11,.4,wood,10)
+for(let y of [25,70,110,138])tree(4,y,5)
+for(let i=0;i<7;i++)tree(5+i*9,390,5)
+for(let j=0;j<14;j++)if(j!=3)tree(5+j*19,138,4)
+for(let j=0;j<10;j++)tree(6+j*19,422,4)
+for(let j=0;j<8;j++)if(j!==2)tree(10+j*25,4,3)
+for(let j=0;j<8;j++)tree(228-j*1.45,439+j*12,4)
+
+for(let j=0;j<32;j++){
+let x=223-j*6.7,y=555-j*2.57
+if(x>89)tree(x,y,4)}
+if(!cut){
+box(56,3,20,1,5,'123831',13)
+for(let a of [2.8,4.1]){
+for(let z of [13.7,15.4,17.1])box(65,a,2.3,.1,.32,white,z)
+for(let x of [65,67.15])box(x,a,.34,.1,3.5,white,13.7)
+}}
+
 }
-function homeView(plan=false){angle=plan?0:.73;pitch=plan?pi/2:.85;X=151;Y=267;dx=dy=0;scale=1;active=-1;cut=plan;build();panel();draw()}
+function homeView(plan=false){angle=plan?0:.73;pitch=plan?pi/2:.85;X=129;Y=257;dx=dy=0;scale=1;active=-1;cut=plan;build();panel();draw()}
 function zoom(k){scale=Math.max(.55,Math.min(14,scale*k));draw()}
 function draw(){
 let w=canvas.clientWidth,h=canvas.clientHeight,r=Math.min(2,1400/Math.max(w,h)),W=canvas.width=Math.round(w*r),H=canvas.height=Math.round(h*r)
@@ -149,17 +231,17 @@ $('arrow').style.transform='rotate('+(90+Math.atan2(s*u,c)*180/pi)+'deg)'
 $('roof').classList.toggle('on',cut);$('labels').classList.toggle('on',show)
 $('tags').innerHTML=''
 let used=[]
-if(show)zones.forEach(([n,x,y,z],i)=>{if(active>=0||i===8||i===10)return;let [a,b]=proj([x,y,z]);a/=r;b/=r
+if(show)zones.forEach(([n,x,y,z],i)=>{if(active>=0||[8,9,10,16,17].includes(i))return;let [a,b]=proj([x,y,z]);a/=r;b/=r
 if(a<25||a>w-25||b<68||b>h-52||used.some(([x,y])=>Math.abs(x-a)<(w<500?64:87)&&Math.abs(y-b)<30))return
 used.push([a,b]);$('tags').innerHTML+='<button style="left:'+a+'px;top:'+b+'px" onclick="focusZone('+i+')">'+n+'</button>'})
 }
-function focusZone(i){active=i;tab=0;let [,x,y,z,d]=zones[i];X=x;Y=y;dx=dy=0;angle=.35;pitch=1.03;scale=475/d;cut=[0,1,4,7,10].includes(i);build();panel();draw()}
+function focusZone(i){active=i;tab=0;let [,x,y,z,d]=zones[i];X=x;Y=y;dx=dy=0;angle=.35;pitch=1.03;scale=475/d;cut=[1,2,3,6,15,17].includes(i);build();panel();draw();window.scrollTo(0,0)}
 let drag
 canvas.onpointerdown=e=>{drag=[e.clientX,e.clientY,e.shiftKey];canvas.setPointerCapture(e.pointerId)}
 canvas.onpointermove=e=>{if(!drag)return;let a=e.clientX-drag[0],b=e.clientY-drag[1];if(drag[2]){dx+=a;dy+=b}else{angle+=a*.008;pitch=Math.max(.19,Math.min(pi/2,pitch+b*.008))}drag[0]=e.clientX;drag[1]=e.clientY;draw()}
 canvas.onlostpointercapture=()=>drag=null
 canvas.onwheel=e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*.0015))}
-const costs=[['Indoor hall',1,60,95],['Outdoor base + finish',11000,175,205],['Pool',2400,1300,2200],['Café, pavilion & wet block',7440,1800,2600],['Site works & utilities',1,35,70],['Equipment & fit-out',1,20,45]]
+const costs=[['Indoor hall',1,60,95],['Outdoor base + finish',24000,175,205],['Pool',3200,1300,2200],['Service rooms + pavilion',6472,1800,2600],['Cricket + volleyball',1,15,35],['Site works & utilities',1,35,70],['Equipment & fit-out',1,20,45]]
 function total(){
 let t=[0,0];costs.forEach((a,i)=>t.forEach((_,j)=>{let el=$('i'+i+j);a[j+2]=Math.max(0,+el.value);t[j]+=a[j+2]*(a[1]===1?1:a[1]/100000)}))
 $('sum').textContent=costs.some(a=>a[2]>a[3])?'Check low / high rates': '₹'+t.map(a=>(a*1.12/100).toFixed(2)).join(' – ')+' cr'}
@@ -167,11 +249,202 @@ function panel(){
 $('tabs').innerHTML=['Explore','Areas','Vastu','Budget'].map((n,i)=>'<button class="'+(i===tab?'on':'')+'" onclick="tab='+i+';panel()">'+n+'</button>').join('')
 let q=zones[active]
 $('info').innerHTML=[
-(active<0?'<h1>From road to water</h1><p>A shaded walk links the west gate to the courts, club pavilion and northeast pool. Select a place to explore its interior, roof or garden.</p>':'<h1>'+q[0]+'</h1><small>'+q[4]+' '+(active===6?'':'ft')+'</small><p>'+q[5]+'</p><button onclick="homeView()">← Campus</button>')+
-'<h2>Campus guide</h2>'+zones.map(([n,,,,,d],i)=>'<button class=item onclick="focusZone('+i+')"><b>0'+(i+1)+'</b>'+n+'<span>'+d+' ↗</span></button>').join('')+'<p><mark>Concept 02 · Survey pending</mark></p>',
-'<h1>Area schedule</h1><small>Single storey · Gross sq ft</small>'+[['Badminton hall',7200],['Café incl. kitchen',1200],['Gym + table tennis*',4800],['Pool support*',1440],['Total enclosed',14640],['Outdoor courts',11000],['Pool water',2400],['Practice lawn*',13420]].map(([n,v])=>'<div class=item>'+n+'<span>'+v.toLocaleString('en-IN')+'</span></div>').join('')+'<p>* Proposed. Footprints exclude overhangs, decks and circulation. Net usable areas await wall and service design.</p><h2>Boundary study</h2><p>West 299 ft · South 440 ft · North 608 ft · East 270 ft. Assuming a square southwest corner yields about 137,515 sq ft. The sketch is schematic and side lengths alone cannot fix angles. Confirm the survey before setting out.</p>',
-'<h1>West arrival</h1><p>Plan view follows the sketch. West is up, north right, east down and south left.</p><button onclick="homeView(true)">View plan</button><h2>Northeast water</h2><p>The pool stays in the northeast. Its service block sits immediately west to keep the far corner open.</p><h2>Southern buildings</h2><p>The enclosed sports hall anchors the south. The southwest stays mostly open for vehicles, a compromise with the traditional preference for heavier mass there.</p><h2>Kitchen & centre</h2><p>The kitchen occupies the café’s southeast corner. The café itself is southwest on campus. Keep the centre open along the circulation spine where practical. Consider moving the gate north along the west frontage only after traffic review.</p><p>Traditional design preferences only. Verify bearings, fire access, drainage, accessible routes and pool safety separately.</p>',
+(active<0?'<h1>From road to water</h1><p>From Exit B, pass the café, watchman room and washrooms opposite parking and cricket. Follow the avenue to the courts and northeast pool. Choose a location, then select Walk in 3D to enter it.</p>':'<h1>'+q[0]+'</h1><small>'+q[4]+' '+(active===0?'':'ft')+'</small><p>'+q[5]+'</p><button onclick="homeView()">← Campus</button>')+
+'<h2>Campus guide</h2>'+zones.map(([n,,,,,d],i)=>'<button class=item onclick="focusZone('+i+')"><b>'+String(i+1).padStart(2,"0")+'</b>'+n+'<span>'+d+' ↗</span></button>').join('')+'<p><mark>Concept 03 · Survey pending</mark></p>',
+'<h1>Area schedule</h1><small>Single storey · Gross sq ft</small>'+[['Badminton hall',7200],['Café incl. kitchen',1400],['Watchman room*',320],['Washrooms*',1152],['Optional gym + table tennis*',3600],['Total incl. pavilion',13672],['Seven-court block',24000],['Volleyball pads*',5168],['Pool water',3200]].map(([n,v])=>'<div class=item>'+n+'<span>'+v.toLocaleString('en-IN')+'</span></div>').join('')+'<p>* Proposed. Footprints exclude overhangs, decks and circulation. Net usable areas await wall and service design.</p><h2>Boundary study</h2><p>The marked aerial image guides placement. The service buildings, cricket diameter and landscaping are approximate. Confirm the boundary, internal road rights and setbacks before design development.</p>',
+'<h1>West arrival</h1><p>West is up in plan view, north right, east down and south left. Exit B is on the west road.</p><button onclick="homeView(true)">View plan</button><h2>Northeast water</h2><p>The pool follows the angled northeast edge. The circular cricket lawn keeps the northwest open.</p><h2>Southern buildings</h2><p>The enclosed sports hall anchors the south. The entrance services occupy the southwest.</p><h2>Kitchen & centre</h2><p>The kitchen occupies the café’s southeast corner. The café itself is southwest on campus. Keep the centre open along the circulation spine where practical. </p><p>Traditional design preferences only. Verify bearings, fire access, drainage, accessible routes and pool safety separately.</p>',
 '<h1 id=sum></h1><small>Includes 12% contingency</small><p>Edit low and high inputs to test bids. Changes last until reload.</p>'+costs.map(([n,m,l,h],i)=>'<article>'+n+'<div class=row><small>'+(m===1?'₹ lakh':m+' ft² × ₹')+'</small>'+[l,h].map((a,j)=>'<input aria-label="'+n+(j?' high':' low')+'" type=number min=0 id=i'+i+j+' value='+a+' oninput="total()">').join('')+'</div></article>').join('')+'<p>Excludes GST, land, rent, professional fees, approvals, financing, escalation and operations. Solar and pergola upgrades are unpriced. Site works cover parking, paths, fencing, lighting, landscaping and drainage as a lump sum.</p><h2>Rate basis</h2><p>Indicative comparisons only. <a href="https://www.starksports.in/blog/indoor-multi-sport-hall-construction-cost-india">Stark Sports</a> for a similar steel hall, <a href="https://champcourts.com/blogs/guides/sports-court-construction-hyderabad">ChampCourts</a> for acrylic over concrete and <a href="https://www.spectroaqua.com/swimming-pool-construction.html">Spectro Aqua</a> for the pool starting rate. Pool upper rate and all other amounts are planning assumptions. Confirm local bids, pool systems and soil conditions.</p>'][tab]
 if(tab===3)total();document.querySelector('aside').scrollTop=0}
 window.onresize=draw;homeView()
-</script></html>
+</script><style>
+#tour{position:fixed;inset:0;z-index:9;color:white;background:linear-gradient(#3181bd,#afd9ef 38%,#ffedce 59%,#72996b);font:14px system-ui;touch-action:none}
+#scene{inset:0;cursor:grab}#scene:active{cursor:grabbing}
+#tour:after{content:"";position:absolute;inset:0;background:linear-gradient(#051b2d80,transparent 21%,transparent 67%,#061b28ce);pointer-events:none}
+#tour>div{position:absolute;z-index:1}#topbar{left:3%;right:3%;top:4%;display:flex;align-items:center;justify-content:space-between;gap:8px}
+#tour button,#tour select,#enter{color:white;background:#09272fd9;border:1px solid #ffffff4d;border-radius:25px;padding:12px 18px;font:600 13px system-ui;cursor:pointer}
+#tour button:hover,#enter:hover{background:#16766f}#tour select{max-width:42vw}#tour option{background:#112b32}#tour #leave,#enter{background:#dbff9d;color:#16342d}#enter{margin:16px 0 0;width:100%;background:#174d41;color:white}
+#caption{left:4%;bottom:6%;pointer-events:none;text-shadow:0 2px 10px #08262a}#caption h2{margin:7px 0 13px;font:clamp(34px,5vw,72px)/1 Georgia}#caption button{pointer-events:auto;margin-right:7px}
+#mini{right:3%;bottom:5%;border:1px solid #fff5;border-radius:16px;background:#0b2930cf;padding:9px;cursor:pointer}
+#map{width:112px;height:208px;position:static;display:block;cursor:pointer}
+#pad{display:none;left:22px;bottom:32px;width:108px;height:108px;border:1px solid #fffa;border-radius:50%;background:#06253066;touch-action:none}
+#stick{position:absolute;inset:30px;border-radius:50%;background:#ebffd8aa;border:1px solid white;pointer-events:none}
+#aim{left:50%;top:50%;height:5px;width:5px;background:white;border-radius:50%;box-shadow:0 0 3px #0008;pointer-events:none}
+#guide{margin-bottom:16px;font-size:14px}#touch{display:none}
+@media(pointer:coarse),(max-width:760px){#pad{display:block}#caption{bottom:162px}#caption h2{font-size:32px}#topbar strong,#keys{display:none}#touch{display:inline}#tour button,#tour select{padding:10px 12px}#mini{bottom:24px}#map{width:74px;height:135px}#guide{font-size:12px}}
+@media(max-height:510px){#caption{bottom:15px;left:155px}#caption h2{font-size:24px}#guide{display:none}}
+</style>
+<div id=tour hidden>
+<canvas id=scene></canvas>
+<div id=topbar><strong>The Ethilon</strong><select id=dest aria-label="Jump to location"></select><button id=leave>3D plan ↗</button></div>
+<div id=caption><small>Khammam　/　Concept tour · Survey pending</small><h2 id=where></h2>
+<div id=guide><span id=keys>W A S D to walk　·　Drag to look　·　Shift to run　·　Tap map to move</span><span id=touch>Joystick to walk · Swipe to look · Tap map to move</span></div>
+<button id=next>Next stop →</button><button id=sun>Twilight</button><button id=backhome aria-label="Reset view">↺</button></div>
+<div id=aim></div><div id=mini><canvas id=map width=224 height=416></canvas></div>
+<div id=pad><div id=stick></div></div>
+</div>
+<script>
+(()=>{
+let scene=$('scene'),tour=$('tour'),map=$('map'),mc=map.getContext('2d')
+const stops=[['Pool terrace',114,498,1.13,-.09],['Exit B',66,27,0,.12],['Watchman room',39,73,-1.57,-.13],['Café',42,28,-1.35,-.16],['Kitchen',18,28,-.47,-.29],['Washrooms',34,115,-1.48,-.22],['Parking',83,43,1.57,-.09],['Cricket ground',228,131,0,-.07],['Indoor badminton',57,228,-1.23,.02],['Tennis',112,175,3.15,-.08],['Basketball',210,193,3.14,.01],['Pickleball',104,274,3.14,-.07],['Sand volleyball',91,362,1.51,.01],['Synthetic volleyball',222,358,-1.6,0],['Garden deck',115,406,1.57,0],['Fitness studio',24,340,-1.33,-.16],['Table tennis',49,339,-1.38,-.16],['Roof lookout',56,282,-.36,-.16],['Club avenue',72,304,-.22,0]]
+;[stops[2],stops[3]]=[stops[3],stops[2]]
+let eyeX,eyeY,yaw,tilt,night=0,roof=false,which=0,bob=0,up=0,side=0,keys={},moving=false,last=0,dirty=true,mesh=[],blocks=[],tops=[],pending=false
+let gl=scene.getContext('webgl2',{antialias:true,alpha:true}),clamp=(a,l,h)=>Math.min(h,Math.max(l,a))
+let program,count,render
+function prepare(){
+cut=false;build()
+for(let i=0;i<36;i++){tree(321-i*2.2,10+i*16,10+i%3);tree(-53,20+i*14,10+i%4)}
+slab(-3000,-3000,6000,6000,'92a877',-1)
+for(let [x,y,w,d,h] of [[2,166,60,120,32],[9,8,35,40,14],[22,65,20,16,11],[10,96,32,36,12],[-8,310,60,60,16]]){
+slab(x,y,w,d,'ded8c8',h-.02)
+for(let j=3;j<d;j+=10){
+box(x,y+j,w,.55,1,'5c5547',h-1.1);slab(x+2,y+j,w-4,.55,'fffbd1',h-1.15)
+box(x+1,y+j,.45,.55,h-1,wood);box(x+1,y+j,.48,.55,h-2,'ffdda4',1)
+}
+for(let k=0;k<2;k++){
+let yy=y+k*(d-1)-.1
+box(x,yy,w,1.2,.55,'1fa597',h*.64)
+box(x,yy,w,1.2,.35,'f2b86e',h*.64+.7)}
+if(x!==139)for(let j=0;j<d;j+=1.5)if(Math.abs(j-d/2)>5)box(x+w,y+j,.23,.21,h-1,'af6743',1)
+}
+blocks=[]
+for(let j=0;j<4;j++)blocks.push([32,171+j*30,32.1,191+j*30])
+for(let [p,col] of faces){
+let [[x,y,z],[a,b,c],[e,f,g]]=p
+let L=(b-y)*(g-z)-(c-z)*(f-y),M=(c-z)*(e-x)-(a-x)*(g-z),N=(a-x)*(f-y)-(b-y)*(e-x),len=Math.hypot(L,M,N)||1
+if(!N&&Math.min(z,c,g)<5.15&&Math.max(z,c,g)>1.15)blocks.push([Math.min(x,a,e),Math.min(y,b,f),Math.max(x,a,e),Math.max(y,b,f)])
+if(N&&z>1.15&&z<5.15&&p.length===4)blocks.push([Math.min(x,a,e),Math.min(y,b,f),Math.max(x,a,e),Math.max(y,b,f)])
+for(let i of p.length===4?[0,1,2,0,2,3]:[0,1,2])mesh.push(...p[i],(col&255)/255,(col>>8&255)/255,(col>>16&255)/255,L/len,M/len,N/len)
+}
+if(gl){try{gpu()}catch(err){console.warn(err);let copy=scene.cloneNode();scene.replaceWith(copy);scene=copy;gl=null;bindLook();software()}}else software()
+}
+function gpu(){
+const G=gl,P=G.createProgram()
+function shader(type,src){let s=G.createShader(type);G.shaderSource(s,'#version 300 es\nprecision highp float;\n'+src);G.compileShader(s);if(!G.getShaderParameter(s,G.COMPILE_STATUS))throw Error(G.getShaderInfoLog(s));G.attachShader(P,s)}
+shader(G.VERTEX_SHADER,`
+in vec3 pos,rgb,norm;out vec3 p,color,n;uniform vec3 eye;uniform vec4 view;uniform float aspect;
+void main(){
+p=pos;color=rgb;n=norm;vec3 a=p-eye;
+float f=dot(a.xy,view.xy),d=f*view.z+a.z*view.w;
+gl_Position=vec4((a.x*view.y-a.y*view.x)*1.42/aspect,(a.z*view.z-f*view.w)*1.42,d*1.00015-.28,d);
+}`)
+shader(G.FRAGMENT_SHADER,`
+in vec3 p,color,n;uniform vec3 eye;uniform float dusk,time;out vec4 outColor;
+float grid(vec2 uv){vec2 g=abs(fract(uv-.5)-.5)/max(fwidth(uv),vec2(.001));return 1.-min(1.,min(g.x,g.y));}
+float rect(vec2 a,vec2 b){vec2 d=max(a-p.xy,p.xy-b);return smoothstep(-.3,.25,max(d.x,d.y));}
+void main(){
+vec3 c=color;float dist=length(p-eye);float light=.86+.21*abs(dot(n,normalize(vec3(.7,.45,1.))));
+vec2 uv=abs(n.z)>.6?p.xy:vec2(p.x+p.y,p.z);
+float nearFade=1.-smoothstep(24.,105.,dist);
+if(abs(n.z)>.6){
+if(p.z<1.){
+float shade=rect(vec2(1,165),vec2(69,294))*rect(vec2(-8,310),vec2(53,373))*rect(vec2(8,8),vec2(47,51))*rect(vec2(10,95),vec2(43,132));light*=.8+.2*shade;
+if(c.g>c.r*1.05 && c.b<c.g*.85 && p.z<.3){light+=.085*sin(uv.x*81.+sin(uv.y*52.))*nearFade;}
+else light-=.092*grid(uv/3.)*nearFade;
+if(abs(p.z-.55)<.002&&c.b>.6){
+float wave=sin(p.x*4.+sin(p.y*3.+time)+time)+sin(p.y*5.-time*1.4+.7*sin(p.x*3.));
+c=mix(vec3(.02,.45,.55),vec3(.52,.94,.96),.42+.14*wave);c+=.24*pow(max(0.,wave*.5),6.);
+}
+}else if(p.z>30.&&c.b>c.r)light+=.16*grid(uv/1.3);
+}else{
+light-=.09*grid(uv/vec2(4.,2.))*nearFade;
+if(c.r>c.g*1.25)light+=.07*sin(uv.x*45.+sin(uv.y*2.));
+if(c.b>c.r*1.28 && c.g>.31){c+=vec3(.13,.17,.19)*smoothstep(1.,11.,p.z);light-=.22*grid(uv/vec2(5.,6.));}
+}
+vec3 lit=c*light*mix(vec3(1.04,1.,.94),vec3(.34,.45,.65),dusk);
+if(c.r>.96&&c.g>.81&&p.z>4.)lit+=vec3(1.,.7,.33)*(.14+.68*dusk);
+float pool=length((p.xy-vec2(164.,486.))/vec2(45.,26.));lit+=dusk*vec3(.01,.32,.36)*max(0.,1.35-pool);
+vec3 haze=mix(vec3(.98,.92,.79),vec3(.21,.23,.38),dusk);
+outColor=vec4(mix(lit,haze,smoothstep(42.,510.,dist)),1.);
+}`)
+G.linkProgram(P);if(!G.getProgramParameter(P,G.LINK_STATUS))throw Error(G.getProgramInfoLog(P))
+G.useProgram(P);G.enable(G.DEPTH_TEST);G.bindBuffer(G.ARRAY_BUFFER,G.createBuffer());G.bufferData(G.ARRAY_BUFFER,new Float32Array(mesh),G.STATIC_DRAW)
+;['pos','rgb','norm'].forEach((a,i)=>{let j=G.getAttribLocation(P,a);G.enableVertexAttribArray(j);G.vertexAttribPointer(j,3,G.FLOAT,false,36,i*12)})
+const u=n=>G.getUniformLocation(P,n)
+render=(z,t)=>{G.viewport(0,0,scene.width,scene.height);G.clear(G.COLOR_BUFFER_BIT|G.DEPTH_BUFFER_BIT);G.uniform3f(u('eye'),eyeX,eyeY,z);G.uniform4f(u('view'),sin(yaw),cos(yaw),cos(tilt),sin(tilt));G.uniform1f(u('aspect'),scene.width/scene.height);G.uniform1f(u('time'),t*.001);G.uniform1f(u('dusk'),night);G.drawArrays(G.TRIANGLES,0,mesh.length/9)}
+}
+function software(){
+const c=scene.getContext('2d'),world=faces
+render=z=>{
+let W=scene.width,H=scene.height,im=c.createImageData(W,H),buf=new Uint32Array(im.data.buffer),depth=new Float32Array(W*H)
+function tri([x,y,z],[a,b,d],[e,f,g],color){
+a-=x;b-=y;d-=z;e-=x;f-=y;g-=z;let det=a*f-b*e;if(Math.abs(det)<.001)return
+let lo=Math.max(0,Math.ceil(x+Math.min(0,a,e))),hi=Math.min(W-1,Math.floor(x+Math.max(0,a,e))),end=Math.min(H-1,Math.floor(y+Math.max(0,b,f)))
+for(let j=Math.max(0,Math.ceil(y+Math.min(0,b,f)));j<=end;j++)
+for(let i=lo;i<=hi;i++){let l=((i-x)*f-(j-y)*e)/det,t=((j-y)*a-(i-x)*b)/det
+if(l<-.00001||t<-.00001||l+t>1.00001)continue
+let k=j*W+i,B=z+l*d+t*g;if(B>=depth[k]){depth[k]=B;buf[k]=color}}}
+
+for(let [poly,col] of world){
+let q=poly.map(([x,y,h])=>{x-=eyeX;y-=eyeY;h-=z;let f=x*sin(yaw)-y*cos(yaw);return [x*cos(yaw)+y*sin(yaw),h*cos(tilt)-f*sin(tilt),f*cos(tilt)+h*sin(tilt)]})
+if(q.every(a=>a[2]<.2))continue
+let v=[]
+q.forEach((a,i)=>{let b=q[(i+1)%q.length];if(a[2]>=.2)v.push(a);if((a[2]>=.2)!=(b[2]>=.2))v.push(a.map((x,k)=>x+(b[k]-x)*(.2-a[2])/(b[2]-a[2])))})
+v=v.map(([x,y,d])=>[W/2+x*H*.71/d,H/2-y*H*.71/d,1/d])
+for(let i=2;i<v.length;i++)tri(v[0],v[i-1],v[i],col)}
+c.putImageData(im,0,0);scene.style.filter=night?'brightness(.58) hue-rotate(15deg)':'none'
+}}
+function free(x,y){
+if(roof)return x>3&&x<61&&y>167&&y<285
+let u=(x-132)*cos(poolAngle)+(y-455)*sin(poolAngle),v=-(x-132)*sin(poolAngle)+(y-455)*cos(poolAngle)
+if(u>-.55&&u<80.55&&v>-.55&&v<40.55)return false
+let inside=false;outline.forEach(([a,b],i)=>{let [c,d]=outline[(i+1)%outline.length];if((b>y)!=(d>y)&&x<(c-a)*(y-b)/(d-b)+a)inside=!inside});if(!inside)return false
+return !blocks.some(([a,b,c,d])=>x>a-.64&&x<c+.64&&y>b-.64&&y<d+.64)}
+function go(i){
+which=i;let [name,x,y,a,b]=stops[i];roof=i===17;eyeX=x;eyeY=y;yaw=a;tilt=b;bob=0
+$('dest').value=i;$('where').textContent=name;dirty=true
+}
+function radar(){
+mc.clearRect(0,0,224,416);mc.save();mc.scale(.65,.65);mc.translate(34,28)
+mc.fillStyle='#719873';mc.beginPath();outline.forEach(([x,y])=>mc.lineTo(x,y));mc.fill()
+for(let [x,y,w,h,c] of [[53,0,27,145],[63,145,18,290],[2,166,60,120],[-8,310,60,60],[9,8,35,40],[22,65,20,16],[10,96,32,36],[83,9,85,126,'#99acaa'],[85,170,100,100,'#356a99'],[185,170,50,100,'#be694a'],[85,270,150,60,'#439fa3'],[86,341,68,38],[159,341,68,38,'#338099'],[108,387,102,41,'#407158']]){mc.fillStyle=c||'#f9ecd2';mc.fillRect(x,y,w,h)}
+mc.beginPath();mc.arc(228,77,55,0,pi*2);mc.fillStyle='#aaca7f';mc.fill()
+mc.save();mc.translate(132,455);mc.rotate(poolAngle);mc.fillStyle='#6adeff';mc.fillRect(0,0,80,40);mc.restore()
+mc.translate(eyeX,eyeY);mc.rotate(yaw);mc.fillStyle='#deff80';mc.strokeStyle='#173e3d';mc.lineWidth=4;mc.beginPath();mc.moveTo(0,-30);mc.lineTo(-17,17);mc.lineTo(0,10);mc.lineTo(17,17);mc.closePath();mc.fill();mc.stroke();mc.restore()
+}
+function size(){
+let r=Math.min(devicePixelRatio,(gl?1880:760)/Math.max(innerWidth,innerHeight))
+scene.width=innerWidth*r;scene.height=innerHeight*r;dirty=true}
+let drawn=0
+function tick(t){
+if(tour.hidden){pending=false;return}
+let dt=Math.min(.055,(t-last)/1000);last=t
+let f=(+!!keys.KeyW-!!keys.KeyS+!!keys.ArrowUp-!!keys.ArrowDown+up),s=(+!!keys.KeyD-!!keys.KeyA+side),a=(+!!keys.ArrowRight-!!keys.ArrowLeft)
+if(f||s||a){
+let d=dt*(keys.ShiftLeft?23:9)/Math.max(1,Math.hypot(f,s));yaw+=a*dt*1.8
+let x=eyeX+d*(sin(yaw)*f+cos(yaw)*s),y=eyeY+d*(-cos(yaw)*f+sin(yaw)*s)
+if(free(x,eyeY))eyeX=x;if(free(eyeX,y))eyeY=y
+bob+=d*1.8;dirty=true
+let area=eyeX>=10&&eyeX<20&&eyeY>8&&eyeY<48?'Kitchen':roof?'Roof lookout':zones.slice(0,16).filter((p,i)=>i!==7&&Math.abs(p[1]-eyeX)<[16,18,11,16,43,55,30,0,50,25,75,34,34,51,50,30][i]&&Math.abs(p[2]-eyeY)<[24,20,9,18,63,55,60,0,50,50,30,19,19,21,36,30][i])[0]?.[0]||'Club avenue'
+$('where').textContent=area
+}
+if(dirty||(gl&&eyeY>395&&t-drawn>40)){render((roof?39.4:5.95)+.07*sin(bob),t);radar();dirty=false;drawn=t}
+requestAnimationFrame(tick)}
+function enter(i=0){if(!render)prepare();tour.hidden=false;window.scrollTo(0,0);document.body.style.overflow='hidden';go(i);size();if(!pending){pending=true;requestAnimationFrame(tick)}}
+function exitTour(){tour.hidden=true;document.body.style.overflow='';keys={};up=side=0;homeView()}
+$('leave').onclick=exitTour
+$('enter').onclick=()=>enter([1,2,3,5,6,7,8,18,9,10,11,12,13,14,0,15,17,4][active]??0)
+$('dest').innerHTML=stops.map(([n],i)=>'<option value="'+i+'">'+String(i+1).padStart(2,'0')+'  /  '+n+'</option>').join('')
+$('dest').onchange=e=>{go(+e.target.value);e.target.blur()}
+$('next').onclick=()=>go((which+1)%stops.length)
+$('backhome').onclick=()=>go(which)
+$('sun').onclick=()=>{night=1-night;tour.style.background=night?'linear-gradient(#080e28,#434875 38%,#efa574 61%,#182d36)':'';$('sun').textContent=night?'Daylight':'Twilight';dirty=true}
+map.onpointerdown=e=>{let r=map.getBoundingClientRect(),x=(e.clientX-r.left)*224/r.width/.65-34,y=(e.clientY-r.top)*416/r.height/.65-28
+let k=0;stops.forEach((p,i)=>{if(i!==17&&Math.hypot(p[1]-x,p[2]-y)<Math.hypot(stops[k][1]-x,stops[k][2]-y))k=i});go(k)}
+let look
+function bindLook(){scene.onpointerdown=e=>{scene.setPointerCapture(e.pointerId);look=[e.clientX,e.clientY]}
+scene.onpointermove=e=>{if(!look)return;yaw+=(e.clientX-look[0])*.005;tilt=clamp(tilt-(e.clientY-look[1])*.005,-1.32,1.32);look=[e.clientX,e.clientY];dirty=true}
+scene.onlostpointercapture=()=>look=null
+}
+bindLook();let pad=$('pad')
+function stick(e){let r=pad.getBoundingClientRect(),x=e.clientX-r.left-54,y=e.clientY-r.top-54,d=Math.max(36,Math.hypot(x,y));side=x/d;up=-y/d;$('stick').style.transform='translate('+side*36+'px,'+(-up*36)+'px)'}
+pad.onpointerdown=e=>{pad.setPointerCapture(e.pointerId);stick(e)}
+pad.onpointermove=e=>{if(pad.hasPointerCapture(e.pointerId))stick(e)}
+pad.onlostpointercapture=()=>{up=side=0;$('stick').style.transform=''}
+window.addEventListener('keydown',e=>{if(tour.hidden||e.target===$('dest')||e.metaKey||e.ctrlKey)return;if(e.code==='Escape')exitTour();else{if(e.code.startsWith('Arrow'))e.preventDefault();keys[e.code]=1}})
+window.addEventListener('keyup',e=>keys[e.code]=0)
+window.addEventListener('blur',()=>{keys={};up=side=0})
+window.addEventListener('resize',size)
+enter()
+})()
+</script>
+</html>
