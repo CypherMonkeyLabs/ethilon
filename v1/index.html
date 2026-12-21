@@ -1,0 +1,812 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>The Ethilon · Walk the campus | Khammam</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f9f8f2;color:#183b35;font:14px/1.5 system-ui}header,nav,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:6px}header{height:76px;padding:0 3%;background:#123d36;color:ivory}strong{font:32px Georgia;letter-spacing:-1px}small,b{font:600 10px system-ui;letter-spacing:1.6px;text-transform:uppercase}main{display:grid;grid-template-columns:1fr 360px;height:calc(100dvh - 76px)}section{position:relative;overflow:hidden;background:radial-gradient(ellipse,#fffef5,#dce3da)}canvas,#tags{position:absolute;width:100%;height:100%;touch-action:none;cursor:grab}#tags{pointer-events:none}button,input{font:inherit;color:inherit;border:1px solid #cbd4ca;background:#fffef9;border-radius:7px;padding:8px 11px;cursor:pointer}button:hover,.on{background:#19564a;color:white}nav,footer{position:absolute;left:16px;right:16px;pointer-events:none}nav{top:16px}footer{bottom:16px}nav div,footer div{display:flex;gap:4px;pointer-events:auto}aside{padding:24px;overflow:auto;border-left:1px solid #ced6ce}h1{font:34px/1.08 Georgia;margin:18px 0 10px}h2{font:24px Georgia;margin:20px 0 6px}p{color:#536961}article{border-top:1px solid #d5dbd2;padding:14px 0}.item{width:100%;display:flex;text-align:left;align-items:center;gap:10px;padding:10px 4px;background:none;border:0;border-bottom:1px solid #dce0d6;border-radius:0}.item span{margin-left:auto;font-size:12px}.item b{color:#ad6839}#tags button{position:absolute;transform:translate(-50%,-100%);pointer-events:auto;background:#123d36;color:white;border:1px solid ivory;border-radius:30px;font-size:11px;padding:4px 9px;white-space:nowrap;box-shadow:0 3px 9px #143b3630}#tags button:hover{background:#af572f}#tabs button{font-size:12px;padding:7px 9px}input{width:75px}a{color:inherit}mark{background:#f3e5cf;color:#804824;padding:3px 6px}#bearing{background:#fffef9;border-radius:24px;padding:9px 13px}#bearing span{display:inline-block;font-size:18px}#hint{font-size:11px;background:#ffffffbe;padding:6px;border-radius:6px}
+@media(max-width:820px){main{display:block;height:auto}section{height:62dvh}header{height:62px}header small{max-width:135px;text-align:right;font-size:9px}strong{font-size:26px}aside{padding:16px}nav,footer{left:6px;right:6px}button{font-size:12px;padding:7px}#hint{display:none}#tags button{font-size:10px;padding:3px 6px}}
+</style>
+<header><strong>The Ethilon</strong><small>Sports & Social Club　 /　 Khammam</small></header>
+<main><section><canvas></canvas><div id=tags></div><nav><div><button onclick="homeView()">3D view</button><button onclick="homeView(true)">Plan</button><button id=roof onclick="cut=!cut;build();draw()">Cutaway</button></div><div><button id=labels onclick="show=!show;draw()">Labels</button></div></nav>
+<footer><div id=bearing>N <span id=arrow>↑</span></div><div id=hint>Drag to orbit · Shift + drag to pan · Scroll to zoom</div><div><button onclick="zoom(.8)">−</button><button onclick="homeView()">Fit</button><button onclick="zoom(1.25)">+</button></div></footer></section>
+<aside><div class=row id=compare></div><div class=row id=tabs></div><button style="width:100%;margin-top:14px" id=systems onclick="tab=5;show=false;homeView(true);window.scrollTo(0,0);document.querySelector('aside').scrollTop=0">⚡ Power · Water · Plumbing</button><button id=enter>Walk in 3D →</button><div id=info></div></aside></main>
+<script>
+const $=id=>document.getElementById(id),canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d'),pi=Math.PI,{sin,cos}=Math
+let cut=false,show=true,angle,pitch,scale,X,Y,dx,dy,faces=[],active=-1,tab=0
+const zones=[
+['Exit B',66,5,16,83,'West road','Road exit above the marked arrival lane. The exact gate alignment and emergency access require verification.'],
+['Watchman room',32,73,12,49,'20 × 16','One proposed guard room overlooks the exit and parking approach.'],
+['Café',26,28,15,72,'35 × 40','A 1,400 sq ft café with dining tables and a separate kitchen strip on its south side.'],
+['Washrooms',26,114,13,65,'32 × 36','Proposed toilet and shower bays, lockers and basins. Fixture counts, accessibility, privacy and drainage need review.'],
+['Parking',125,70,4,168,'85 × 126','Central parking rectangle between the service lane and cricket ground. Cars indicate scale only.'],
+['Cricket',228,77,1,154,'Ø 110','Circular practice ground with a central wicket. Confirm ball containment and separation from vehicles.'],
+['Indoor hall',38,230,33,168,'60 × 120','Four badminton courts with nets running across the north–south playing axis. A continuous 10 ft pedestrian loop surrounds the hall. The outer footprint is 80 × 140 ft. Confirm boundary and separate vehicle access before construction.'],
+['Seven courts',160,250,1,226,'150 × 160','Two tennis, four pickleball and one reduced practice basketball court. Compact study only. Check clear zones and fencing before simultaneous play.'],
+['Tennis × 2',190,222,1,145,'36 × 78 each','Two doubles layouts with service boxes. The compact surround is provisional.'],
+['Basketball',160,302,1,158,'42 × 78','A practice court with two shaded pergolas and six concrete benches. A regulation envelope needs more space.'],
+['Pickleball × 4',115,222,1,148,'20 × 44 each','Two pairs of courts with two-tone non-volley zones and individual nets.'],
+['Sand volleyball',120,360,1,97,'68 × 38','Sand practice pad with a central net. Verify excavation, drainage and safety surrounds.'],
+['Synthetic volleyball',193,360,1,97,'68 × 38','A separate hard-surface practice pad with attack lines and net.'],
+['Garden deck',159,407,9,138,'102 × 41','Provisional use for the unlabelled rectangle. A shaded path leads towards the pool.'],
+['Northeast pool',164,486,1,129,'40 × 80','Five illustrative lanes, a sun deck, palms and umbrellas. Pool plant, changing facilities near the water, supervision and barriers require separate design.'],
+['Gym + table tennis',22,340,16,103,'60 × 60','Optional pavilion carried over from the written brief. The location below the hall is a proposal.'],
+['Hall roof',38,230,35,170,'60 × 120','Solar canopy and a central daylight strip. This separate viewpoint does not establish roof access or load capacity.'],
+['Kitchen',15,28,3,51,'11 × 40','A prep island, counter and storage beside the dining room.']]
+;[zones[1],zones[2]]=[zones[2],zones[1]]
+const plus=new URLSearchParams(location.search).get('plan')!=='base'
+const pods=[
+['Owner office',-12,380,16,26,'A desk, meeting table and files beside the gym. The east-facing door opens to the shaded walk.'],
+['Equipment store',4,380,14,26,'Shelving for nets, balls, mats and repair stock. Keep deliveries separate from wet traffic.'],
+['Movement studio',18,380,24,26,'Reserve for small yoga, dance and mobility classes. Keep an open aisle and store mats after class.'],
+['First aid',42,380,14,26,'A proposed assessment room with a couch and cabinet. Confirm staffing, ambulance access and privacy.'],
+['Racket rentals',3,56,14,30,'Equipment hire, grip replacement and merchandise collection beside the café. The counter opens onto the cross path.'],
+['Pool lockers',87,442,21,18,'Dry lockers and a changing bench next to the pool approach.'],
+['Family changing',87,460,21,18,'Private change and shower concept with a bench and basin. Detailed turning space, accessibility, drainage and screens remain to be designed.']]
+if(plus)pods.forEach(([n,x,y,w,d,desc])=>zones.push([n,x+w/2,y+d/2,13,Math.max(w,d)*1.75,w+' × '+d,desc]))
+function annex(){
+slab(-15,406,96,11,'dec8a4',.45);slab(42,375,19,32,'dbc69e',.3)
+slab(4,86,50,8,'efd6b6',.42);slab(85,430,29,55,'e7d0a9',.38)
+slab(108,465,19,8,'edd1a3',.45)
+pods.forEach(([name,x,y,w,d],i)=>{
+const wet=i>=5,W=wet?d:w,D=wet?w:d,h=cut?2.1:12,m=W/2
+transform(()=>{
+slab(0,0,W,D,wet?'aecdc7':i===2?'dfad77':'e7d5b7',.58)
+box(0,0,W,.55,h,'f6edd7');box(0,0,.48,D,h,'e9dcc1');box(W-.48,0,.48,D,h,'ede5d5')
+for(let a of [0,m+2.5])box(a,D-.52,m-2.5,.52,h,'438284')
+if(!cut){
+box(m-2.5,D-.52,5,.52,3.3,'26595c',8.7)
+for(let a=0;a<W;a+=1.5)if(Math.abs(a-m)>2.65)box(a,D,.22,.48,h,'be7648')
+box(0,-.25,W,D+3,.85,'f5edd9',12);slab(0,0,W,D+2,'f1d9b7',11.95)
+box(0,D+2.7,W,.2,.38,'0d786f',12);box(0,D+2.71,W,.22,.15,'fffbd1',11.84)
+for(let j=2;j<W-2;j+=4)box(j,2,3.7,D-4,.22,'294961',12.9)
+for(let j=3;j<D;j+=6)slab(2,j,W-4,.44,'fffbd1',11.86)
+box(.6,.58,W-1.2,.18,.5,'cc7645',7);box(.6,.6,W-1.2,.19,.17,'fffbd1',7.6)}
+function bench(a,b,w,d,c=wood){box(a,b,w,d,1.2,c,.6);box(a,b,w,d,.27,'c6905b',1.8)}
+function shelf(a,b,w,d){box(a,b,w,d,6,'624a39');for(let k=1;k<6;k+=1.5){box(a-.06,b-.05,w+.12,d+.1,.17,wood,k);for(let j=0;j<d-1;j+=1.7)box(a-.1,b+j,.9,1.2,.95,j%2<1?'658889':'f0c47b',k+.18)}}
+if(i===0){
+box(.55,4,.08,10,cut?1:5,'558198',cut?1:3)
+for(let k=0;k<=10;k+=2)box(.63,4+k,.12,.16,cut?1:5,'774c2f',cut?1:3)
+box(11,3,1.5,1.5,2,white)
+for(let k=0;k<9;k++)box(11+sin(k*2),3+cos(k*2),.6,.6,1+k%3,'50734c',2)
+box(3,6,8,3,3.2,wood);box(6,7,.35,.3,1.5,dark,3.2);box(5,7,3,.2,1.7,'293c41',4)
+for(let a of [4,9])bench(a,10,2,2);bench(6,3,2,2);bench(1,15,3,8,'28625a');box(6,16,4,4,2.5,wood);shelf(13,2,2,9)}
+if(i===1||i===4){for(let a of [1,W-3])shelf(a,2,2,D-8)
+for(let j=0;j<5;j++){box(4+j*1.1,1,.18,.36,4,wood);box(3.72+j*1.1,1,.8,.18,1.5,j%2?'4ea292':'ef8b5e',4)}
+if(i===4){box(4,D-8,6,2,3.7,wood);box(5,D-7,.4,.4,1.3,dark,3.7);box(4.5,D-7,1.5,.22,1,dark,4.3)}}
+if(i===2){for(let a of [2,7,14,19])for(let b of [5,14])slab(a,b,2.5,6,'267873',.66)
+for(let k=0;k<4;k++)box(.58,2+5*k,.15,4,cut?1:6,'8ebbc6',cut?1:3)
+box(1,.57,W-2,.1,cut?1:6,'9cbfc2',1.5);slab(9,2,6,2.5,'aa5938',.69)}
+if(i===3){box(1,6,3,7,2.8,'578f86');box(1,6,3,7,.4,white,2.8);box(1,6,3,2,.6,'bcd9cb',3.2);shelf(11,2,2,8);box(1,18,3,4,3.4,white)}
+if(i===5){for(let a of [1,W-3])for(let j=0;j<7;j++){box(a,2+j*2,2,1.92,6,j%2?'347976':'427f87');box(a===1?3:.0+a-.15,2.4+j*2,.16,.25,.35,white,3)}
+bench(7,5,3,9)}
+if(i===6){slab(1,1,7,7,'6eafb7',.7);box(8,1,.25,7,cut?2:7,'60908a');box(2,2,.2,.2,7,dark);box(2,2,1.3,1,.15,dark,7);bench(14,3,2,10);box(1,14,3,3,3,white);box(1.4,14.4,2,2,.2,'599496',3)}
+},(a,b,z)=>wet?[x+b,y+d-a,z]:[x+a,y+b,z])
+})
+}
+
+function face(p,c,k=1){
+let n=parseInt(c,16),rgb=[n>>16,n>>8&255,n&255].map(v=>Math.min(255,v*k)|0)
+faces.push([p,255<<24|rgb[2]<<16|rgb[1]<<8|rgb[0]])}
+function slab(x,y,w,d,c,z=.1){face([[x,y,z],[x+w,y,z],[x+w,y+d,z],[x,y+d,z]],c)}
+function box(x,y,w,d,h,c,z=0){
+let p=[[x,y,z],[x+w,y,z],[x+w,y+d,z],[x,y+d,z]],q=p.map(([a,b])=>[a,b,z+h])
+face(q,c);for(let i=0;i<4;i++){let j=(i+1)%4;face([p[i],p[j],q[j],q[i]],c,[.82,.68,.63,.92][i])}}
+const white='fff9e6',wood='cd8550',dark='254745'
+function tree(x,y,r){
+box(x-1,y-1,2,2,9,wood)
+for(let i=0;i<7;i++){let pt=(j,t,z)=>[x+r*t*cos(j*2*pi/7),y+r*t*sin(j*2*pi/7),z]
+face([pt(i,1,10),pt(i+1,1,10),pt(0,0,12+r)],i%2?'568052':'709450',.88+.16*cos(i))
+face([pt(i,1,10),pt(i+1,1,10),pt(0,0,5)],'38644c')
+face([[x+5,y+6,.24],pt(i,1,.24),pt(i+1,1,.24)],'74956a')}}
+function house(x,y,w,d,h,parts=[]){
+slab(x-4,y-4,w+8,d+8,'d6c4a5',.3);slab(x,y,w,d,'e5cfab',.5)
+if(!cut){
+let l=h*.44,t=h*.27
+face([[x+w,y,.26],[x+w+l,y+t,.26],[x+w,y+t,.26]],'849773')
+slab(x+w,y+t,l,d,'849773',.28);slab(x+l,y+d,w,t,'849773',.28)}
+let a=cut?2:h
+for(let yy of [y,y+d-1]){
+if(false){for(let [o,l] of [[0,8],[12,16],[32,10],[46,6],[56,4]])box(x+o,yy,l,1,a,white)
+for(let o of [8,28,42,52])if(!cut)box(x+o,yy,4,1,h-8,white,8)}
+else box(x,yy,w,1,a,white)}
+box(x,y,1,d,a,'f2e5cb');for(let j of [0,d/2+4])box(x+w-1,y+j,1,d/2-4,a,'538081')
+if(!cut)box(x+w-1,y+d/2-4,1,8,h-9,'538081',9)
+slab(x+w-1,y+d/2-4,x===2?4:(x<0?12:54-x-w),8,'f3d6a6',.56)
+for(let s of parts)if(false)box(x+s,y,.6,d,cut?3:h,white);else for(let j of [0,d/2+3])box(x+s,y+j,.6,d/2-3,cut?3:h,white)
+if(!cut){
+if(x!==2)for(let j=0;j<d;j+=6)if(Math.abs(j-d/2)>=4)box(x+w,y+j,.9,1,h,wood)
+box(x-2,y-2,w+6,d+4,1.3,white,h)
+for(let j=0;j<w;j+=5)box(x+j,y-2,.4,d+4,.4,'c1cabb',h+1.3)
+box(x-2,y-2,w+6,d+4,.65,'159e98',h+.25)
+for(let i=3;i<w-6;i+=6)for(let j=4;j<d-8;j+=9)if(Math.abs(i+2.5-w/2)>5)box(x+i,y+j,5.6,8.5,.38,(i+j)%2?'254861':'29536c',h+1.75)
+box(x+w/2-2,y+3,4,d-6,.8,'8edade',h+1.75)
+box(x+w,y,6,d,.8,wood,10)
+if(x!==2)for(let j=0;j<d;j+=12)if(Math.abs(j-d/2)>=4)box(x+w+5,y+j,.6,.6,10,dark)
+}}
+function lines(x,y,w,d,z){for(let a of [x,x+w])slab(a,y,.35,d,white,z)
+for(let a of [y,y+d])slab(x,a,w,.35,white,z)}
+function net(x,y,d){for(let a of [y,y+d])box(x,a,.5,.5,6,dark);box(x,y,.2,d,.4,white,5.5);for(let j=1;j<d;j++)box(x,y+j,.14,.14,3,dark,2.5)}
+const outline=[[0,0],[300,0],[269,159],[220,565],[83,513],[83,483],[-30,438],[-3,150]]
+const poolAngle=.304
+function poolPoint(x,y,z){return [132+x*cos(poolAngle)-y*sin(poolAngle),455+x*sin(poolAngle)+y*cos(poolAngle),z]}
+function transform(fn,move){
+let start=faces.length;fn()
+for(let i=start;i<faces.length;i++)faces[i][0]=faces[i][0].map(p=>move(...p))}
+function circle(x,y,r,z,c,ring=false){
+let p=(i,r)=>[x+cos(pi*i/32)*r,y+sin(pi*i/32)*r,z]
+for(let i=0;i<64;i++)face(ring?[p(i,r),p(i+1,r),p(i+1,r-.4),p(i,r-.4)]:[[x,y,z],p(i,r),p(i+1,r)],c)}
+function screenNet(x,y,w,h){
+for(let a of [x,x+w])box(a,y,.27,.27,h+.35,dark)
+box(x,y,w,.16,.15,white,h)
+for(let a=1;a<w;a++)box(x+a,y,.06,.06,h*.66,dark,h*.34)
+for(let z=h*.36;z<h;z+=.54)box(x,y,w,.06,.06,dark,z)}
+function palm(x,y,h){
+box(x-.48,y-.48,.96,.96,h,'936141')
+for(let j=0;j<11;j++){
+let a=j*2.4,l=8+j%4
+function leaf(t,w,z){return [x+cos(a)*l*t-sin(a)*w,y+sin(a)*l*t+cos(a)*w,h+z]}
+let base=leaf(0,0,0),tip=leaf(1,0,-3+j%5),mid=leaf(.54,0,2+j%3)
+for(let k of [-1,1]){
+let b=leaf(.5,k*1.4,1+j%3)
+face([base,mid,b],k===1?'417049':'61954d')
+face([b,mid,tip],k===1?'56864a':'7da854')}}}
+function build(){
+faces=[]
+let p=outline.map(([x,y])=>[x,y,0])
+for(let i=0;i<p.length;i++){
+let a=p[i],b=p[(i+1)%p.length]
+face([[121,260,0],a,b],'a6c384')
+face([a,b,[b[0],b[1],-5],[a[0],a[1],-5]],'937653')}
+slab(-12,-32,324,32,'656f73')
+for(let i=0;i<300;i+=20)slab(i,-16,11,.7,white,.25)
+slab(53,0,27,147,'8e9895');slab(-2,142,267,16,'a0a696',.16);slab(63,142,18,293,'90958c',.18)
+slab(81,158,3,277,'f3e3c8',.22);slab(64,429,145,9,'edddc2',.24)
+for(let j=0;j<5;j++){slab(58,12+j*3,1,2,white,.3);slab(74,12+j*3,1,2,white,.3)}
+for(let x of [53,79])box(x,3,1,3,15,wood)
+if(!cut){box(52,2,29,4,2,dark,15);slab(52,2,29,4,'e5c9a4',14.98)}
+for(let i=0;i<7;i++)slab(54+i*3.6,32,2,7,white,.29)
+slab(83,9,85,126,'949e9d')
+for(let j of [15,49,83,115])for(let i=0;i<9;i++){
+let x=85+i*9;slab(x,j,.25,16,white,.27)
+if((i+j)%4){box(x+1,j,6,14,2.8,[white,'2a586f','345053','be633a','e3bd67'][(i+j)%5]);box(x+1.3,j+3,5.4,8,2,'35505c',2.8);slab(x+1.5,j+4,5,5,white,4.9)}}
+circle(228,77,55,.22,'619e57');circle(228,77,53,.24,white,true)
+for(let r of [45,35,25])circle(228,77,r,.35-r*.002,r===35?'609957':'70a762')
+slab(223,40,10,74,'debf89',.4)
+for(let y of [44,110]){slab(223,y,10,.25,white,.54);for(let x of [227,228,229])box(x,y,.16,.16,2.5,white)}
+slab(-2,160,80,140,'ede0c7',.32)
+lines(-1.65,160.35,79.3,139.3,.36)
+for(let k=0;k<28;k++)for(let x of [-2,68])slab(x,160+k*5,10,.1,'bcab96',.38)
+for(let k=0;k<12;k++)for(let y of [160,290])slab(8+k*5,y,.1,10,'bcab96',.38)
+transform(()=>{house(2,166,60,120,32)
+for(let j=0;j<4;j++){let y=171+j*30;slab(5,y-3,54,26,'257764',.7);lines(10,y,44,20,.85);net(32,y,20)
+for(let a of [2.5,15.5,28.5,41.5])slab(10+a,y,.23,20,white,.85)
+for(let a of [1.5,18.5])slab(10,y+a,44,.23,white,.85)
+for(let a of [10,38.5])slab(a,y+10,15.5,.24,white,.85)
+for(let z=2.6;z<5.5;z+=.47)box(32,y,.06,20,.06,'c2d5d2',z)
+if(!cut){box(3.1,y-4,.3,25,12,'165352');box(3.1,y-4,.3,25,7,'467c94',16)}}
+},(x,y,z)=>[x+6,y+4,z])
+slab(85,170,150,160,'31796b',.23)
+for(let x of [149.5,194.5]){
+slab(x,183,36,78,'3568a6',.36);lines(x,183,36,78,.48)
+for(let j of [4.5,31.5])slab(x+j,183,.25,78,white,.48)
+for(let j of [201,243])slab(x+4.5,j,27,.25,white,.48)
+slab(x+18,201,.25,42,white,.48);screenNet(x-3,222,42,3.5)}
+for(let x of [90,120])for(let y of [174,226]){
+slab(x,y,20,44,'264c87',.39);slab(x,y+15,20,14,'5ac6bb',.43);lines(x,y,20,44,.54)
+for(let a of [15,29])slab(x,y+a,20,.25,white,.54)
+for(let a of [0,29])slab(x+10,y+a,.25,15,white,.54)
+screenNet(x-1,y+22,22,3)}
+slab(85,274,150,56,'b05c40',.3)
+slab(121,281,78,42,'d78953',.38);lines(121,281,78,42,.49)
+circle(160,302,6,.52,white,true);slab(160,281,.24,42,white,.52)
+for(let k of [-1,1]){
+let x=160+k*39;slab(x-(k===1?16:0),295,16,14,'923d2c',.44);lines(x-(k===1?16:0),295,16,14,.52);circle(x-k*16,302,6,.52,white,true)
+box(x+k*2,302,.6,.6,12,dark);box(x-k*3,299,.38,6,4,white,9);box(x-3,302,6,.3,.3,dark,10.5);circle(x-k*4.1,302,.94,10,'fa4218',true)}
+for(let x of [92,216]){
+slab(x,282,12,40,'d5c59f',.42)
+for(let y of [283,301,320])for(let a of [x,x+11])box(a,y,.55,.55,10,wood)
+if(!cut){for(let j=0;j<20;j++)box(x-1,282+j*2,14,.8,.5,wood,10)
+for(let a of [x,x+11])box(a,282,.55,40,.5,dark,9.6)}
+for(let y of [286,297,308]){for(let b of [y,y+7])box(x+5,b,2,.65,1.9,'c6bdad')
+box(x+4.7,y,2.6,8,.48,'f5efdd',1.9);box(x+(x===92?4.6:7),y,.35,8,1.9,'e7dbc3',2.15)}}
+for(let x of [84.5,236])for(let y of [170,267,329]){
+box(x,y,.5,.5,22,dark);box(x-2,y,4,.6,2,'fffbd1',22)}
+for(let x of [84,230])for(let y of [340,380]){box(x,y,.4,.4,18,dark);box(x-1,y,3,.6,1.5,'fffbd1',18)}
+for(let x of [86,159]){
+slab(x,341,68,38,x===86?'eaca93':'317892',.32)
+let w=x===86?52.5:59,d=w/2,a=x+34-w/2,b=360-d/2
+if(x!==86)slab(a,b,w,d,'cd7952',.4)
+lines(a,b,w,d,.52)
+transform(()=>screenNet(0,0,d+4,8),(u,v,z)=>[x+34+v,b-2+u,z])
+if(x!==86)for(let j of [-10,10])slab(x+34+j,b,.3,d,white,.52)}
+transform(()=>{
+slab(-9,-8,98,59,'debb8c',.38);slab(0,0,80,40,'2aabbc',.55)
+for(let j=0;j<5;j++){slab(2,j*8+4,76,.55,'196289',.62);if(j)slab(0,j*8,80,.28,white,.68)}
+for(let j=0;j<8;j++)box(j*10+3,43,4,6,1,white)
+for(let x of [8,28,48,68]){box(x,49,.36,.36,8,wood)
+for(let j=0;j<12;j++){let v=a=>[x+5*cos(a*pi/6),49+5*sin(a*pi/6),7];face([[x,49,9],v(j),v(j+1)],j%2?white:'db9650')}}
+for(let j=0;j<7;j++){palm(j*13,-11,16+j%3*3);palm(j*13,55,19+j%3*2)}
+},poolPoint)
+for(let j=7;j<13;j++)tree(-4-j*1.4,161+j*21,6)
+for(let j=0;j<14;j++)tree(263-j*2.5,160+j*18,5)
+for(let j=0;j<5;j++)tree(90+j*18,5,5)
+for(let j=0;j<9;j++)if(j!==2)palm(14+j*30,-3,17)
+for(let y=48;y<428;y+=42){box(81,y,.4,.4,12,dark);box(80,y,2,.5,.55,'fffbd1',12)}
+transform(()=>{house(22,11,20,16,11)
+box(25,14,3,9,3,wood);box(29,17,2,2,2,dark)
+},(x,y,z)=>[x,y+54,z])
+transform(()=>{house(9,42,35,40,14,[11])
+box(10,43,2,37,3,'849899');box(13,44,5,4,6,dark);box(14,56,2,12,3,wood)
+for(let y of [70,73,76])box(10.4,y,1.5,1.5,.15,dark,3)
+for(let x of [24,34])for(let y of [47,56,68,76]){
+box(x,y,4,3,3,wood);for(let a of [-2,5])box(x+a,y,1.5,2,2,dark)
+box(x+1.5,y+1,.9,.9,1,white,3);box(x+1.4,y+.9,1,1,1,'46834d',4)}
+},(x,y,z)=>[x,y-34,z])
+house(10,96,32,36,12)
+slab(11,97,30,34,'c8deda',.6)
+for(let y of [98,110,122]){
+slab(11,y,17,8,'94c3c8',.7)
+box(11,y+1,2,3,3,white);box(13,y+1,2,3,1.75,white);box(13.3,y+1.4,1.4,2,.1,'7aadb7',1.75)
+box(20,y+1,.24,.24,6,dark);box(20,y+1,1,.6,.2,dark,6)
+box(17,y,.35,5,cut?2:7,'658989');box(11,y+8,16,.35,cut?2:8,'628185')
+box(26,y,1,4,cut?2:8,'648683')}
+for(let y of [98,103,123,127]){box(37,y,3,3,3,white);box(37.5,y+.5,2,2,.2,'84b1ba',3)}
+for(let j=0;j<7;j++)box(26+j*2,97,1.9,2,5,wood)
+house(-8,310,60,60,16,[35])
+for(let j=0;j<3;j++){box(35,318+j*18,9,5,2.6,'326588');box(39.4,318+j*18,.2,5,.6,white,2.6)}
+for(let i=0;i<4;i++)for(let j=0;j<3;j++){box(-3+i*7,316+j*17,4,9,1,dark);box(-3+i*7,316+j*17,4,.6,4,'718481')}
+slab(108,387,102,41,'91af78',.24);slab(80,402,130,9,'e2c89f',.32)
+for(let x of [116,145,174])for(let y of [389,413]){
+box(x,y,24,11,1,'538357');tree(x+5,y+5,6);tree(x+18,y+5,6)
+for(let j=0;j<8;j++)box(x+j*3,y,2,2,2,j%2?'e6b253':'c75937')}
+for(let x of [130,185])for(let y of [402,410])box(x,y,.6,.6,10,wood)
+if(!cut)for(let j=0;j<28;j++)box(129+j*2,401,.8,11,.4,wood,10)
+for(let y of [25,110,138])tree(4,y,5)
+if(plus)annex();else for(let i=0;i<7;i++)tree(5+i*9,390,5)
+for(let j=0;j<14;j++)if(j!=3)tree(5+j*19,138,4)
+for(let j=0;j<5;j++)tree(6+j*12,422,4)
+for(let j=0;j<8;j++)if(j!==2)tree(10+j*25,4,3)
+for(let j=0;j<8;j++)tree(228-j*1.45,439+j*12,4)
+
+for(let j=0;j<32;j++){
+let x=223-j*6.7,y=555-j*2.57
+if(x>89)tree(x,y,4)}
+box(45,5,4,3,5,'36616b');box(46,146,4,5,5,'315964');box(25,147,9,8,4,'5eabb7')
+box(108,439,6,5,4,'278394')
+for(let x of [48,77])for(let y of [141,302,384]){box(x,y,.55,.55,3.6,dark);box(x,y,.55,.55,.7,'fffbd1',3.6)}
+for(let y of [155,333])for(let x of [93,144,197]){
+for(let k of [0,6])box(x+k,y,1,2,1.9,'a7a197')
+box(x,y,7,2,.44,'f8e8ca',1.9)}
+for(let j=0;j<3;j++){
+let y=318+j*18
+box(39.3,y,.1,5,.55,white,2.7)
+for(let x of [36,42])for(let a of [y+.3,y+4.4])box(x,a,.2,.2,2.55,dark)
+for(let x of [-3,4,11,18]){box(x+.4,y-1,3.2,7,.2,'536477',1);box(x+.5,y-1.8,3,.35,1.5,'41798d',3.4)}}
+if(!cut){
+for(let y of [169.5,290.6])for(let j=0;j<60;j+=4)box(8+j,y,.24,.24,3.4,dark,33)
+for(let x of [7.6,68.4])for(let j=0;j<120;j+=4)box(x,170+j,.24,.24,3.4,dark,33)
+for(let h of [34.5,36.3]){
+for(let y of [169.5,290.6])box(7.6,y,61,.23,.18,dark,h)
+for(let x of [7.6,68.4])box(x,169.5,.23,121,.18,dark,h)}
+box(56,3,20,1,5,'123831',13)
+for(let a of [2.8,4.1]){
+for(let z of [13.7,15.4,17.1])box(65,a,2.3,.1,.32,white,z)
+for(let x of [65,67.15])box(x,a,.34,.1,3.5,white,13.7)
+}}
+
+}
+function homeView(plan=false){angle=plan?0:.73;pitch=plan?pi/2:.85;X=129;Y=257;dx=dy=0;scale=1;active=-1;cut=plan;build();panel();draw()}
+function zoom(k){scale=Math.max(.55,Math.min(14,scale*k));draw()}
+function draw(){
+let w=canvas.clientWidth,h=canvas.clientHeight,r=Math.min(2,1400/Math.max(w,h)),W=canvas.width=Math.round(w*r),H=canvas.height=Math.round(h*r)
+let im=ctx.createImageData(W,H),buf=new Uint32Array(im.data.buffer),depth=new Float32Array(W*H).fill(-Infinity)
+let c=cos(angle),s=sin(angle),u=sin(pitch),v=cos(pitch),m=scale*r*Math.min(w/(pitch===pi/2?360:670),(h-90)/(pitch===pi/2?670:520))
+function proj([x,y,z]){x-=X;y-=Y;let q=x*s+y*c;return [W/2+dx*r+(x*c-y*s)*m,H/2+dy*r+(q*u-z*v)*m,q*v+z*u]}
+function tri([x,y,z],[a,b,d],[e,f,g],color){
+a-=x;b-=y;d-=z;e-=x;f-=y;g-=z;let det=a*f-b*e;if(Math.abs(det)<.001)return
+let lo=Math.max(0,Math.ceil(x+Math.min(0,a,e))),hi=Math.min(W-1,Math.floor(x+Math.max(0,a,e))),end=Math.min(H-1,Math.floor(y+Math.max(0,b,f)))
+for(let j=Math.max(0,Math.ceil(y+Math.min(0,b,f)));j<=end;j++)
+for(let i=lo;i<=hi;i++){let l=((i-x)*f-(j-y)*e)/det,t=((j-y)*a-(i-x)*b)/det
+if(l<-.00001||t<-.00001||l+t>1.00001)continue
+let k=j*W+i,B=z+l*d+t*g;if(B>=depth[k]){depth[k]=B;buf[k]=color}}}
+for(let [p,col] of faces){let q=p.map(proj);tri(q[0],q[1],q[2],col);if(q.length===4)tri(q[0],q[2],q[3],col)}
+ctx.putImageData(im,0,0);if(tab===5)overlay(proj,r)
+if(tab!==5&&active===6){ctx.save();ctx.strokeStyle='#ffd66a';ctx.lineWidth=3*r;ctx.setLineDash([5*r,4*r]);ctx.beginPath();for(let a of [[3,165],[73,165],[73,295],[3,295],[3,165]]){let [x,y]=proj([...a,1]);ctx.lineTo(x,y)}ctx.stroke();ctx.restore()}
+$('arrow').style.transform='rotate('+(90+Math.atan2(s*u,c)*180/pi)+'deg)'
+$('roof').classList.toggle('on',cut);$('labels').classList.toggle('on',show)
+$('tags').innerHTML=''
+let used=[]
+if(show)zones.forEach(([n,x,y,z],i)=>{if(active>=0||[8,9,10,16,17].includes(i))return;let [a,b]=proj([x,y,z]);a/=r;b/=r
+if(a<25||a>w-25||b<68||b>h-52||used.some(([x,y])=>Math.abs(x-a)<(w<500?64:87)&&Math.abs(y-b)<30))return
+used.push([a,b]);$('tags').innerHTML+='<button style="left:'+a+'px;top:'+b+'px" onclick="focusZone('+i+')">'+n+'</button>'})
+}
+function focusZone(i){active=i;tab=0;let [,x,y,z,d]=zones[i];X=x;Y=y;dx=dy=0;angle=.35;pitch=1.03;scale=475/d;cut=i>=18||[1,2,3,6,15,17].includes(i);build();panel();draw();window.scrollTo(0,0)}
+let drag
+canvas.onpointerdown=e=>{drag=[e.clientX,e.clientY,e.shiftKey];canvas.setPointerCapture(e.pointerId)}
+canvas.onpointermove=e=>{if(!drag)return;let a=e.clientX-drag[0],b=e.clientY-drag[1];if(drag[2]){dx+=a;dy+=b}else{angle+=a*.008;pitch=Math.max(.19,Math.min(pi/2,pitch+b*.008))}drag[0]=e.clientX;drag[1]=e.clientY;draw()}
+canvas.onlostpointercapture=()=>drag=null
+canvas.onwheel=e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*.0015))}
+const costs=[['Indoor hall',1,60,95],['Outdoor base + finish',24000,175,205],['Pool',3200,1300,2200],['Service rooms + pavilion',6472,1800,2600],['Cricket + volleyball',1,15,35],['Site works & utilities',1,35,70],['Equipment & fit-out',1,20,45]]
+costs.push(['Extra electrical works',1,6,16],['Extra water + plumbing',1,4,12],['Pergolas + benches',1,3,8],['Hall walkway',4000,110,210],['Roof upgrades',1,8,22])
+if(plus)costs.push(['Extra rooms · shell',2944,1800,2600])
+const offers=[['Studio hire','paid hours',36,750],['Racket rentals','rentals',120,100],['Locker hire','locker days',150,50],['Off-peak coaching','extra seats',64,350]]
+let monthly=[28000,15,0]
+const baseRates=costs.map(x=>x.slice()),tierNames=['Low','Medium','High']
+let tier=1
+function costRows(){
+let groups=['Ground floor','Outdoor sports','Outdoor sports','Ground floor','Outdoor sports','Site & services','Equipment','Site & services','Site & services','Outdoor sports','Outdoor sports','Roof upgrades','Ground floor']
+return costs.map(([n,m,l,h],i)=>[groups[i],n,...[l,(l+h)/2,h].map(v=>v*(m===1?1:m/100000))])}
+function rollup(){
+let rows=costRows(),out=[...new Set(rows.map(a=>a[0]))].map(g=>[g,...[2,3,4].map(i=>rows.reduce((v,r)=>v+(r[0]===g?r[i]:0),0))])
+let sub=[1,2,3].map(j=>out.reduce((v,r)=>v+r[j],0))
+return [...out,['Reserve 12%',...sub.map(n=>n*.12)],['Total',...sub.map(n=>n*1.12)]]}
+function rates(){
+let rows=rollup(),invalid=costs.some(c=>c[2]>c[3])
+$('sum').textContent=invalid?'Check low / high rates':'₹'+(rows.at(-1)[tier+1]/100).toFixed(2)+' crore'
+$('split').innerHTML=invalid?'':'<div class=row>'+tierNames.map((n,i)=>'<button class="'+(i===tier?'on':'')+'" onclick="tier='+i+';rates()">'+n+'</button>').join('')+'</div><p>₹ lakh · '+(plus?'Expansion':'Baseline')+' · '+(plus?'16,616':'13,672')+' sq ft enclosed</p><table><thead><tr><th>Scope</th><th>Low</th><th>Mid</th><th>High</th></tr></thead><tbody>'+rows.map(([n,...v])=>'<tr><td>'+n+'</td>'+v.map((a,i)=>'<td class="'+(tier===i?'highlight':'')+'">'+a.toFixed(1)+'</td>').join('')+'</tr>').join('')+'</tbody></table><p>One occupied floor. Base roofs are in building costs. Roof upgrades cover an optional solar and daylighting allowance, with no new occupied area. Medium is the midpoint of the two inputs.</p><div class=row><button onclick="saveCost()">Export CSV</button><button onclick="baseRates.forEach((a,i)=>costs[i]=a.slice());panel()">Reset prices</button></div>'}
+function saveCost(){
+let data=[['Scope','Item','Low INR','Medium INR','High INR'],...costRows().map(([a,b,...ns])=>[a,b,...ns.map(x=>Math.round(x*100000))]),...rollup().map(([a,...ns])=>['Summary',a,...ns.map(x=>Math.round(x*100000))])]
+let el=document.createElement('a');el.href=URL.createObjectURL(new Blob([data.map(r=>r.join(',')).join('\n')],{type:'text/csv'}));el.download='Ethilon-'+(plus?'expansion':'baseline')+'-estimate.csv';el.click();setTimeout(()=>URL.revokeObjectURL(el.href),1000)}
+
+function business(){
+$('info').innerHTML='<h1>Test the expansion</h1><small>Monthly scenario · Not a forecast</small><h2 id=net></h2><p id=gross></p><p>Illustrative inputs. Enter extra monthly sales only. Exclude bookings already counted in court or membership fees.</p>'+offers.map(([n,u,q,r],i)=>'<article>'+n+'<div class=row><input aria-label="'+n+' quantity" type=number min=0 id=q'+i+' value='+q+' oninput="estimate()"> '+u+' × ₹ <input aria-label="'+n+' rate" type=number min=0 id=r'+i+' value='+r+' oninput="estimate()"></div></article>').join('')+['Added fixed costs / month ₹','Variable costs (% of sales)','Remaining lease months'].map((n,i)=>'<div class=row>'+n+'<input aria-label="'+n+'" type=number min=0 id=m'+i+' value='+monthly[i]+' oninput="estimate()"></div>').join('')+'<p id=pay></p><h2>Build in stages</h2><div id=phases></div><p>Each room uses the same construction rates as the comparison above. Separate tests include a share of fixed costs proportional to floor area. Actual staffing may be higher. Coaching uses existing courts and excludes any displaced bookings.</p><h2>What to build first</h2><p>Test coaching on unused courts and equipment hire at the café before adding rooms. Track paid sessions, staff hours and cancellations for a month. Reserve pool support and first aid independently of rental returns.</p><p>Choose the rear wing over building above the hall to keep the roof clear and rooms on one level. It uses some open space beside the gym. A shared studio avoids converting the garden or reducing parking.</p><p>Check occupancy permissions, utilities, ownership of improvements and remaining lease before committing. The simple comparison excludes taxes, financing, escalation and replacement costs. Inputs reset on reload.</p>'
+estimate()}
+function estimate(){
+let read=id=>Math.max(0,+$(id).value),money=n=>'₹'+Math.round(n).toLocaleString('en-IN')
+let gross=0;offers.forEach((o,i)=>{o[2]=read('q'+i);o[3]=read('r'+i);gross+=o[2]*o[3]})
+monthly=monthly.map((v,i)=>read('m'+i))
+let net=gross*(1-monthly[1]/100)-monthly[0]
+$('net').textContent=money(net)+' / month'
+$('gross').textContent=money(gross)+' gross sales less '+money(gross-net)+' incremental costs. Before financing and tax.'
+let extra=costs.find(c=>c[1]===2944),low=2944*(extra?.[2]??1800)*1.12,high=2944*(extra?.[3]??2600)*1.12
+$('phases').innerHTML=[624,420,756].map((a,i)=>{
+let v=offers[i][2]*offers[i][3]*(1-monthly[1]/100)-monthly[0]*a/2944
+return '<article><b>'+['Studio','Rental shop','Pool rooms'][i]+'</b><br>'+money(v)+' / month after allocated costs<br>'+(v>0?Math.ceil(low*a/2944/v)+'–'+Math.ceil(high*a/2944/v)+' months to recover shell cost':'No positive contribution')+'</article>'}).join('')
+$('pay').textContent='Extra shell allowance '+money(low)+'–'+money(high)+' including contingency, before special fit-out. '+(net>0?'Simple recovery in '+Math.ceil(low/net)+'–'+Math.ceil(high/net)+' months. ':'No recovery at these inputs. ')+(monthly[2]?'Over the entered term, operating contribution totals '+money(net*monthly[2])+'.':'Enter remaining lease months to compare.') }
+
+function total(){
+let t=[0,0];costs.forEach((a,i)=>t.forEach((_,j)=>{let el=$('i'+i+j);a[j+2]=Math.max(0,+el.value);t[j]+=a[j+2]*(a[1]===1?1:a[1]/100000)}))
+$('sum').textContent=costs.some(a=>a[2]>a[3])?'Check low / high rates': '₹'+t.map(a=>(a*1.12/100).toFixed(2)).join(' – ')+' cr';rates()}
+const layers=[
+['Power','#ffe34b','Intake → distribution → buildings and floodlights. Roof panels show a possible solar connection.'],
+['Water','#199aff','Water reserve → café, washrooms, pool make-up and garden.'],
+['Waste','#ff784f','Separate kitchen, sanitary and pool service collection points. Treatment and discharge locations pending.'],
+['Rain','#90ffbf','Roof collection and court-edge drainage to a proposed landscape retention zone.']]
+let selectedLayer=0
+function services(){
+$('info').innerHTML='<h1>Club services</h1><small>Concept routes · tap to isolate</small><div id=routes>'+layers.map(([name,c,d],i)=>'<button class="item '+(i===selectedLayer?'on':'')+'" onclick="selectedLayer='+i+';services()"><i style="background:'+c+';border-radius:50%;width:14px;height:14px"></i>'+name+'</button>').join('')+'</div><p>'+layers[selectedLayer][2]+'</p><h2>'+['After dark','Water points','Plumbing','Stormwater'][selectedLayer]+'</h2><p>'+['Use Twilight in the tour to test court and path lighting. The model shows ten outdoor court poles, indoor light strips and route lighting. Supply capacity, backup, glare, pool electrical safety and circuit protection need engineering review.','The reserve and plant are space allowances. Pool filtration is a separate recirculation loop. Verify water source and daily demand.','Allow for kitchen grease treatment, sanitary collection and separate pool backwash review. Verify levels and disposal connections.','Confirm local levels, soil and outfall before deciding slopes or drain capacity.'][selectedLayer]+'</p><p>Diagram only. Symbols show service zones, not surveyed trench locations or installation instructions. Added services and lighting have no separate quotation.</p>'
+draw()}
+function overlay(project,r){
+const routes=[
+[[[46,6],[49,63],[49,149],[80,149],[80,428],[110,428],[110,449]],[[49,28],[38,28]],[[49,73],[32,73]],[[49,114],[35,114]],[[80,188],[65,188],[38,188]],[[80,340],[42,340]],[[80,170],[85,170],[236,170],[236,329],[85,329],[85,170]],[[80,340],[230,340],[230,380],[84,380]]],
+[[[29,151],[48,151],[48,33],[13,33]],[[48,110],[26,110]],[[48,151],[82,151],[82,435],[111,435],[111,450],[132,460]],[[82,407],[150,407]]],
+[[[14,40],[6,40],[6,94],[6,147],[27,147]],[[16,120],[6,120]],[[136,472],[112,472],[112,435],[92,435]]],
+[[[10,173],[10,289],[10,302],[61,302],[61,422],[34,422]],[[68,173],[68,302],[61,302]],[[235,173],[242,173],[236,330],[233,336],[82,336],[82,422],[34,422]]]]
+if(plus){routes[0].push([[80,399],[49,399],[-4,399]],[[49,86],[10,86]]);routes[1].push([[111,450],[100,450],[100,468]]);routes[2].push([[99,469],[112,469]])}
+const labels=[[[46,6,'Grid'],[48,149,'Main panel'],[38,188,'Solar'],[175,170,'Court lights'],[111,448,'Pool plant']],[[29,151,'Reserve'],[14,33,'Kitchen'],[26,110,'WCs'],[150,407,'Garden'],[132,460,'Pool']],[[14,40,'Kitchen'],[27,147,'Sanitary'],[92,435,'Backwash']],[[10,173,'Roof'],[235,173,'Court edge'],[34,422,'Rain garden']]]
+let c=layers[selectedLayer][1];ctx.save();ctx.lineJoin='round'
+for(let pts of routes[selectedLayer]){
+ctx.beginPath();pts.forEach(([x,y])=>{let [u,v]=project([x,y,1]);ctx.lineTo(u,v)})
+ctx.strokeStyle='#163332';ctx.lineWidth=r*5;ctx.stroke();ctx.strokeStyle=c;ctx.lineWidth=2.8*r;ctx.stroke()}
+ctx.font='bold '+11*r+'px system-ui';ctx.textAlign='center'
+for(let [x,y,n] of labels[selectedLayer]){
+let [u,v]=project([x,y,1]);ctx.fillStyle=c;ctx.beginPath();ctx.arc(u,v,5*r,0,2*pi);ctx.fill()
+let w=ctx.measureText(n).width+14*r;ctx.fillStyle='#123731';ctx.fillRect(u-w/2,v-24*r,w,18*r);ctx.fillStyle='white';ctx.fillText(n,u,v-11*r)}
+ctx.restore()}
+
+function panel(){
+$('systems').classList.toggle('on',tab===5)
+if(tab===5){services();document.querySelector('aside').scrollTop=0;return}
+$('tabs').innerHTML=['Explore','Areas','Vastu','Budget','Income'].map((n,i)=>'<button class="'+(i===tab?'on':'')+'" onclick="tab='+i+';show=true;panel();draw()">'+n+'</button>').join('')
+$('compare').innerHTML='<small>'+(plus?'B　/　Expansion':'A　/　Baseline')+'</small><a href="'+(plus?'?plan=base':'?plan=plus')+'">'+(plus?'View baseline':'View expansion')+' ↗</a>'
+if(tab===4){business();return}
+let q=zones[active]
+$('info').innerHTML=[
+(active<0?'<h1>'+ (plus?'A working clubhouse':'From road to water')+'</h1>'+ (plus?'<p>Seven additional rooms · 2,944 sq ft. Select Income to test monthly sales or try a new room below.</p>'+pods.map(([n],i)=>'<button class=room onclick="focusZone('+(18+i)+')">'+n+'</button>').join(''):'')+'<p>From Exit B, pass the café, watchman room and washrooms opposite parking and cricket. Follow the avenue to the courts and northeast pool. Choose a location, then select Walk in 3D to enter it.</p>':'<h1>'+q[0]+'</h1><small>'+q[4]+' '+(active===0?'':'ft')+'</small><p>'+q[5]+'</p><button onclick="homeView()">← Campus</button>')+
+'<h2>Campus guide</h2>'+zones.map(([n,,,,,d],i)=>'<button class=item onclick="focusZone('+i+')"><b>'+String(i+1).padStart(2,"0")+'</b>'+n+'<span>'+d+' ↗</span></button>').join('')+'<p><mark>Concept 06 · Survey pending</mark></p>',
+'<h1>Area schedule</h1><small>Single storey · Gross sq ft</small>'+[['Badminton hall',7200],['Café incl. kitchen',1400],['Watchman room*',320],['Washrooms*',1152],['Optional gym + table tennis*',3600],...(plus?[['Office + store',780],['Studio + first aid',988],['Rental shop',420],['Pool changing',756]]:[]),['Total incl. pavilion',plus?16616:13672],['Hall walk · 10 ft wide',4000],['Seven-court block',24000],['Volleyball pads*',5168],['Pool water',3200]].map(([n,v])=>'<div class=item>'+n+'<span>'+v.toLocaleString('en-IN')+'</span></div>').join('')+'<p>* Proposed. Footprints exclude overhangs, decks and circulation. Net usable areas await wall and service design.</p><h2>Boundary study</h2><p>The marked aerial image guides placement. The service buildings, cricket diameter and landscaping are approximate. The registration sketch shows three 30 ft roads. Verify rights of way and surveyed plot dimensions before placing any building. The pin is an approximate point on the ground south of the adjacent hall, not a surveyed corner.</p><a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=17.214515,80.155746">Google Maps · 17.214515, 80.155746 ↗</a><p></p>',
+'<h1>West arrival</h1><p>West is up in plan view, north right, east down and south left. Exit B is on the west road.</p><button onclick="homeView(true)">View plan</button><h2>Northeast water</h2><p>The pool follows the angled northeast edge. The circular cricket lawn keeps the northwest open.</p><h2>Southern buildings</h2><p>The enclosed sports hall anchors the south. The entrance services occupy the southwest. The proposed owner office and heavy storage are on the southern side near the gym. Keep the northeast pool edge open and check the afternoon sun on west-facing glazing.</p><h2>Kitchen & centre</h2><p>The kitchen occupies the café’s southeast corner. The café itself is southwest on campus. Keep the centre open along the circulation spine where practical. </p><p>Traditional design preferences only. Verify bearings, fire access, drainage, accessible routes and pool safety separately.</p>',
+'<h1 id=sum></h1><div id=split></div><h2>Rate editor</h2><small>Low and high · INR</small><p>Edit low and high inputs to test bids. Changes last until reload.</p>'+costs.map(([n,m,l,h],i)=>'<article>'+n+'<div class=row><small>'+(m===1?'₹ lakh':m+' ft² × ₹')+'</small>'+[l,h].map((a,j)=>'<input aria-label="'+n+(j?' high':' low')+'" type=number min=0 id=i'+i+j+' value='+a+' oninput="total()">').join('')+'</div></article>').join('')+'<p>Excludes GST, land, rent, professional fees, approvals, financing, escalation and operations. Extra electrical, water, walkway, pergola and roof amounts are illustrative allowances beyond the basic scope. Site works cover parking, general paths, fencing, basic lighting, landscaping and drainage. Remove overlaps when substituting bids.</p><h2>Rate basis</h2><p>Indicative comparisons only. <a href="https://www.starksports.in/blog/indoor-multi-sport-hall-construction-cost-india">Stark Sports</a> for a similar steel hall, <a href="https://champcourts.com/blogs/guides/sports-court-construction-hyderabad">ChampCourts</a> for acrylic over concrete and <a href="https://www.spectroaqua.com/swimming-pool-construction.html">Spectro Aqua</a> for the pool starting rate. Pool upper rate and all other amounts are planning assumptions. Confirm local bids, pool systems and soil conditions.</p>'][tab]
+if(tab===3)total();document.querySelector('aside').scrollTop=0}
+window.onresize=draw;homeView()
+</script><style>
+#split table{width:100%;font-size:12px;border-collapse:collapse}#split td,#split th{border-bottom:1px solid #dde3d6;text-align:right;padding:8px 3px;font-variant-numeric:tabular-nums}#split td:first-child,#split th:first-child{text-align:left}#split .highlight{background:#e0eed4;font-weight:600}#split tr:last-child{font-weight:700}
+#compare{padding-bottom:14px;font-size:12px}#tabs{gap:2px}#tabs button{padding:7px 5px}.room{font-size:12px;margin:2px}
+#pick{max-width:min(620px,94vw);padding:22px;border:none;border-radius:22px;background:#f9f8f1;color:#153836;max-height:80dvh;touch-action:pan-y}
+#pick::backdrop{background:#061e27ae}#picklist{display:grid;grid-template-columns:repeat(auto-fit,minmax(134px,1fr));gap:4px}
+#tour #pick button{padding:11px 6px;font-size:12px}#tour #auto{background:#dbff9d;color:#123b37}#pick h2{margin:0}
+@media(max-width:440px){#tour #caption button{padding:9px 8px;font-size:11px;margin-right:3px}#caption small{font-size:8px}#tour #caption h2{font-size:27px}#tour #dest{max-width:53vw}}
+#tour{position:fixed;inset:0;z-index:9;color:white;background:radial-gradient(circle at 73% 26%,#fffde5 0 1%,#fff0cc77 2%,transparent 18%),linear-gradient(#2671ae,#9fd4f1 35%,#ffedce 56%,#72996b);font:14px system-ui;touch-action:none}
+#scene{inset:0;cursor:grab}#scene:active{cursor:grabbing}
+#tour:after{content:"";position:absolute;inset:0;background:linear-gradient(#051b2d80,transparent 21%,transparent 67%,#061b28ce);pointer-events:none}
+#tour>div{position:absolute;z-index:1}#topbar{left:3%;right:3%;top:4%;display:flex;align-items:center;justify-content:space-between;gap:8px}
+#tour button,#tour select,#enter{color:white;background:#09272fd9;border:1px solid #ffffff4d;border-radius:25px;padding:12px 18px;font:600 13px system-ui;cursor:pointer}
+#tour button:hover,#enter:hover{background:#16766f}#tour select{max-width:42vw}#tour option{background:#112b32}#tour #leave,#enter{background:#dbff9d;color:#16342d}#enter{margin:16px 0 0;width:100%;background:#174d41;color:white}
+#caption{left:4%;bottom:6%;pointer-events:none;text-shadow:0 2px 10px #08262a}#caption h2{margin:7px 0 13px;font:clamp(34px,5vw,72px)/1 Georgia}#caption button{pointer-events:auto;margin-right:7px}
+#mini{right:3%;bottom:5%;border:1px solid #fff5;border-radius:16px;background:#0b2930cf;padding:9px;cursor:pointer}
+#map{width:112px;height:208px;position:static;display:block;cursor:pointer}
+#pad{display:none;left:22px;bottom:32px;width:108px;height:108px;border:1px solid #fffa;border-radius:50%;background:#06253066;touch-action:none}
+#stick{position:absolute;inset:30px;border-radius:50%;background:#ebffd8aa;border:1px solid white;pointer-events:none}
+#aim{left:50%;top:50%;height:5px;width:5px;background:white;border-radius:50%;box-shadow:0 0 3px #0008;pointer-events:none}
+#guide{margin-bottom:16px;font-size:14px}#touch{display:none}
+@media(pointer:coarse),(max-width:760px){#pad{display:block}#caption{bottom:162px}#caption h2{font-size:32px}#topbar strong,#keys{display:none}#touch{display:inline}#tour button,#tour select{padding:10px 12px}#mini{bottom:24px}#map{width:74px;height:135px}#guide{font-size:12px}}
+@media(max-height:510px){#caption{bottom:15px;left:155px}#caption h2{font-size:24px}#guide{display:none}}
+#arena{left:3%;top:calc(4% + 57px);display:flex;gap:5px}#tour #arena button{padding:8px 12px;font-size:12px}#tour #hoops,#tour #fire{background:#deff9e;color:#123832}
+#game{left:50%;transform:translateX(-50%);bottom:6%;background:#09272ff0;border-radius:18px;padding:15px;text-align:center;width:min(340px,94vw)}#game p{color:white;margin:6px}#meter{margin-top:13px;border-radius:6px;background:linear-gradient(90deg,#cb835c 40%,#b7f46b 40% 60%,#cb835c 60%);height:9px;position:relative}#pin{position:absolute;top:-6px;background:white;width:4px;height:21px;border-radius:3px}#tour:has(#game:not([hidden])) :is(#arena,#mini,#aim){display:none}
+@media(max-width:600px){#tour #arena button{padding:7px 10px}}
+#progress{left:0;bottom:0;height:4px;background:#c6ff74}#tour #film{background:#e5f0f7;color:#123832}
+#tour #arena{max-width:94%;flex-wrap:wrap}#tour #arena button,#tour #topbar select,#tour #caption button{backdrop-filter:blur(12px)}
+#tour #caption{max-width:78%}#tour #caption h2{letter-spacing:-.035em}
+#tour #mini{backdrop-filter:blur(12px)}
+@media(max-width:760px){#tour #arena{max-width:350px;top:calc(4% + 47px)}#tour #arena button{font-size:11px;padding:7px 9px}#tour #caption{max-width:96%}}
+@media(max-height:510px){#tour #arena{max-width:70%;top:64px}#tour #arena button{font-size:11px;padding:6px 8px}}
+</style>
+<div id=tour hidden>
+<canvas id=scene></canvas>
+<div id=topbar><strong>The Ethilon</strong><select id=dest aria-label="Jump to location"></select><button id=leave>3D plan ↗</button></div>
+<div id=progress hidden></div><div id=arena><button id=film>▶ Tour</button><button id=hoops>Play hoops</button><button id=pause>Pause</button><button id=lamps>Lights</button><button id=utilities>Utilities</button><button id=pricing>₹ Budget</button><button id=shareview>Copy link</button></div>
+<div id=game hidden><b id=score></b><div id=meter><i id=pin></i></div><p id=verdict></p><button id=fire>Shoot · Space</button> <button id=finish>Exit game</button></div>
+<div id=caption><small>Khammam　/　<span id=version></span> · Survey pending</small><h2 id=where></h2>
+<div id=guide><span id=keys>W A S D to walk　·　Drag to look　·　Shift to run　·　Tap map to move</span><span id=touch>Joystick to walk · Swipe to look · Tap map to move</span></div>
+<button id=auto>Walk to…</button><button id=next>Next stop →</button><button id=sun>Twilight</button><button id=backhome aria-label="Reset view">↺</button></div>
+<dialog id=pick><form method=dialog><div class=row><h2>Walk to</h2><button value=close>Close</button></div><p>Follow the highlighted path. Drag or move to take over. The roof is a separate viewpoint. From the roof, choosing a destination jumps back to ground level.</p><div id=picklist></div></form></dialog><div id=aim></div><div id=mini><canvas id=map width=224 height=416></canvas></div>
+<div id=pad><div id=stick></div></div>
+</div>
+<script>
+(()=>{
+let scene=$('scene'),tour=$('tour'),map=$('map'),mc=map.getContext('2d')
+const stops=[['Pool terrace',114,498,1.13,-.09],['Exit B',66,27,0,.12],['Watchman room',39,73,-1.57,-.13],['Café',42,28,-1.35,-.16],['Kitchen',18,28,-.47,-.29],['Washrooms',34,115,-1.48,-.22],['Parking',83,43,1.57,-.09],['Cricket ground',228,131,0,-.07],['Indoor badminton',63,232,-1.23,.02],['Tennis',154,176,2.78,-.08],['Basketball',170,291,2.02,.12],['Pickleball',92,171,2.77,-.07],['Sand volleyball',91,362,1.51,.01],['Synthetic volleyball',222,358,-1.6,0],['Garden deck',115,406,1.57,0],['Fitness studio',24,340,-1.33,-.16],['Table tennis',49,339,-1.38,-.16],['Roof lookout',56,282,-.36,-.16],['Club avenue',72,304,-.22,0]]
+;[stops[2],stops[3]]=[stops[3],stops[2]]
+if(plus)stops.push(['Owner office',-4,402,-.04,-.14],['Equipment store',11,402,0,-.11],['Movement studio',30,402,0,-.13],['First aid',49,402,-.08,-.14],['Racket rentals',10,83,-.32,-.15],['Pool lockers',105,451,-1.54,-.12],['Family changing',105,469,-1.47,-.14])
+stops.push(['Hall loop',3,294,.015,-.06],['Courtside pergola',102,298,1.6,.02],['Second tennis court',201,266,.22,-.04])
+let eyeX,eyeY,yaw,tilt,night=0,roof=false,which=0,bob=0,up=0,side=0,keys={},moving=false,last=0,dirty=true,mesh=[],blocks=[],tops=[],pending=false
+let gl=scene.getContext('webgl2',{antialias:true,alpha:true}),clamp=(a,l,h)=>Math.min(h,Math.max(l,a))
+let running=true,playTime=0,playing=false,attempts=0,hits=0,shotAt=-9,offset=0,arenaLights=true
+function rod(a,b,r,c,end=r){
+let [x,y,z]=b.map((q,i)=>q-a[i]),l=Math.hypot(x,y,z)||1
+x/=l;y/=l;z/=l
+let h=Math.hypot(x,y),u=h>0?[-y/h,x/h,0]:[1,0,0],v=[-z*u[1],z*u[0],x*u[1]-y*u[0]]
+let ring=(p,r)=>Array.from({length:6},(_,i)=>p.map((n,k)=>n+r*(cos(i*pi/3)*u[k]+sin(i*pi/3)*v[k])))
+let A=ring(a,r),B=ring(b,end)
+for(let j=0;j<6;j++){let k=(j+1)%6;face([A[j],A[k],B[k],B[j]],c,.81+.17*cos(j*pi/3))}
+for(let j=1;j<5;j++){face([A[0],A[j],A[j+1]],c);face([B[0],B[j],B[j+1]],c)}}
+function ball(x,y,z,r,c){
+rod([x,y,z-r],[x,y,z],r*.28,c,r);rod([x,y,z],[x,y,z+r],r,c,r*.28)}
+function athlete(x,y,z,dir,t,hit,kit,racket=false,raise=0){
+let f=sin(dir),g=-cos(dir),bounce=.12*Math.abs(sin(t)),skin=kit==='fc653c'?'9d5738':'bb764c'
+const p=(a,b,h)=>[x+a*f-b*g,y+a*g+b*f,z+h]
+let hip=2.6+bounce,top=hip+1.66
+rod(p(0,0,hip),p(.22,0,top),.39,kit,.57)
+rod(p(.22,0,top),p(.3,0,top+.55),.2,skin)
+ball(...p(.32,0,top+.7),.41,skin);rod(p(.64,0,top+.69),p(.77,0,top+.64),.084,skin);rod(p(.26,0,top+.8),p(.26,0,top+1.13),.43,'272234',.28)
+for(let k of [-1,1]){
+let step=k*sin(t),ankle=p(.32*step,k*.59,.22+Math.max(0,step)*.24),knee=p(.46+.22*step,k*.46,1.35),shoulder=p(.2,k*.5,top-.15)
+rod(p(0,k*.23,hip),knee,.30,'162f49',.22);rod(knee,ankle,.17,skin,.12)
+rod(ankle,[ankle[0]+f*.54,ankle[1]+g*.54,ankle[2]-.02],.19,'fff4da',.16)
+let s=k===1?hit:.16,elbow=p(.33+s*.54,k*.8,top-.93+s*.38+raise*.7),hand=p(.64+s*1.05,k*(.74-s*.66),top-.91+s*.4+raise*1.9)
+rod(shoulder,elbow,.2,kit,.14);rod(elbow,hand,.14,skin,.1)
+if(racket&&k===1){let q=p(1.52+s*1.05,.35,top-.55+s*.2);rod(hand,q,.065,'263447');rod(q,[q[0]+.1*f,q[1]+.1*g,q[2]],.48,'e6edaf')}}
+rod([x,y,z+.013],[x,y,z+.028],.85,'42584f')}
+function match(t){
+let saved=faces;faces=[]
+function rally(x,y,length,speed,high,axis,phase,floor=.56){
+if(playing||Math.hypot(eyeX-x,eyeY-y)>95||(x-eyeX)*sin(yaw)-(y-eyeY)*cos(yaw)<-length)return
+let a=t*speed+phase,k=Math.floor(a),p=a-k,sign=k%2?-1:1
+function point(q,b){return axis?[x+q,y+b]:[x+b,y+q]}
+let side=j=>3.6*sin(j*2.1+phase)
+for(let i of [-1,1]){
+let start=i===-sign,v=start?side(k):side(k+1),next=start?side(k+2):side(k-1),blend=start?p*p:(1-p)**2
+let [u,w]=point(i*length,v+(next-v)*blend)
+athlete(u,w,floor,axis?-i*pi/2:i<0?pi:0,a*6,Math.pow(start?1-p:p,4),i<0?'fc653c':'22c7ef',high<7,high>7?Math.pow(start?1-p:p,4):0)}
+let [u,w]=point(sign*(2*p-1)*(length-2.25),side(k)*(1-p)+side(k+1)*p)
+ball(u,w,4.12+high*4*p*(1-p),high>7?.39:.21,high>7?'ffdd73':'e9ff32')}
+for(let x of [100,130])for(let y of [196,248])rally(x,y,17,1.12,3,false,x*.06+y*.23)
+for(let x of [167.5,212.5])rally(x,222,34,.73,4,false,x*.1)
+for(let y of [185,215,245,275])rally(38,y,17,1.28,6,true,y*.04,.9)
+for(let x of [120,193])rally(x,360,18,.73,8,true,x*.08)
+if(Math.hypot(eyeX-160,eyeY-302)<95){
+for(let i of [-1,1]){
+let x=144+i*6,y=302+sin(t*1.4+i)*7
+athlete(x,y,.55,i*pi/2,t*8,.38,i<0?'fc653c':'22c7ef')
+if(i<0)ball(x+1,y+.8,1+2.7*Math.abs(sin(t*5)),.4,'fc6a19')}
+if(!playing){
+let p=t%2.4/1.6
+athlete(177,302,.55,pi/2,t*3,.87,'22c7ef',false,p<.35?.96:0)
+if(p<1.3)ball(178.7+16.2*p,302,5.7+4.3*p+23*p*(1-p),.4,'ff7421')
+}else{
+let p=(t-shotAt)/1.32
+if(p<1.32)ball(180+14.9*p,302+offset*p,5.2+4.8*p+20*p*(1-p),.4,'ff761a')
+else ball(181.6,302.4,5.36,.38,'ff761a')
+}}
+if(!playing&&eyeY<178&&eyeX>125){athlete(227,48,.5,pi,t*5,.6,'fc653c',true);athlete(227,105,.5,0,t*4,.55,'22c7ef',false,.6)
+let p=(t*.55)%1;ball(228,103-p*53,1+Math.abs(4-6*p),.22,'c52a15')}
+let result=faces;faces=saved;return result}
+let reels=[1,2,7,8,11,9,10,12,13,15,...(plus?[19,21,24]:[]),14,0,17],film=false,reelTime=0,frame=0
+function stopFilm(){film=false;$('film').textContent='▶ Tour';$('progress').hidden=true}
+function cue(){go(reels[frame]);film=true;reelTime=0;$('film').textContent='■ Stop';$('progress').hidden=false}
+$('film').onclick=()=>{if(film){stopFilm();return}frame=0;running=true;$('pause').textContent='Pause';cue()}
+function showFilm(dt){
+reelTime+=dt
+if(reelTime>5.5){frame++;if(frame>=reels.length){stopFilm();return}cue()}
+let a=reelTime/5.5
+yaw=stops[which][3]-.38*cos(a*pi);$('progress').style.width=(frame+a)/reels.length*100+'%';dirty=true}
+function dashboard(i){
+stopFilm();exitTour();show=i!==5;tab=i;homeView(i===5);window.scrollTo(0,0)
+if(innerWidth<821&&i===3)document.querySelector('aside').scrollIntoView()}
+$('pricing').onclick=()=>dashboard(3)
+$('utilities').onclick=()=>dashboard(5)
+$('shareview').onclick=async()=>{
+let link=new URL(location.href);link.searchParams.set('stop',which+1)
+try{await navigator.clipboard.writeText(link.href);$('shareview').textContent='Copied ✓';setTimeout(()=>$('shareview').textContent='Copy link',1800)}
+catch{prompt('Copy this viewpoint link',link.href)}}
+
+function gameFrame(){
+let q=sin(playTime*2.55)
+$('pin').style.left=(50+49*q)+'%'
+$('score').textContent=hits+' / '+attempts+' baskets'
+$('fire').disabled=playTime-shotAt<1.8
+if(playTime-shotAt>1.37&&playTime-shotAt<1.8)$('verdict').textContent=Math.abs(offset)<.48?'Swish!':'Miss'
+if(playTime-shotAt>=1.8)$('verdict').textContent='Shoot in the green zone'}
+function endGame(){playing=false;$('game').hidden=true;$('caption').hidden=false;$('pad').style.visibility=''}
+$('hoops').onclick=()=>{go(10);running=true;$('pause').textContent='Pause';playing=true;attempts=hits=0;shotAt=-9;eyeX=179;eyeY=302;yaw=pi/2;tilt=.32;$('game').hidden=false;$('caption').hidden=true;$('pad').style.visibility='hidden';keys={};up=side=0;gameFrame()}
+$('finish').onclick=()=>go(10)
+$('fire').onclick=()=>{if(!playing||playTime-shotAt<1.8)return;shotAt=playTime;offset=2.4*sin(playTime*2.55);attempts++;if(Math.abs(offset)<.48)hits++;$('verdict').textContent='In flight…'}
+$('pause').onclick=()=>{running=!running;$('pause').textContent=running?'Pause':'Resume';dirty=true}
+$('lamps').onclick=()=>{if(!night){arenaLights=true;$('sun').onclick()}else arenaLights=!arenaLights;$('lamps').textContent=arenaLights?'Lights on':'Lights off';dirty=true}
+
+let program,count,render
+function prepare(){
+cut=false;build()
+for(let i=0;i<36;i++){tree(321-i*2.2,10+i*16,10+i%3);tree(-53,20+i*14,10+i%4)}
+slab(-3000,-3000,6000,6000,'92a877',-1)
+for(let [x,y,w,d,h] of [[8,170,60,120,32],[9,8,35,40,14],[22,65,20,16,11],[10,96,32,36,12],[-8,310,60,60,16]]){
+slab(x,y,w,d,'ded8c8',h-.02)
+for(let j=3;j<d;j+=10){
+box(x,y+j,w,.55,1,'5c5547',h-1.1);slab(x+2,y+j,w-4,.55,'fffbd1',h-1.15)
+box(x+1,y+j,.45,.55,h-1,wood);box(x+1,y+j,.48,.55,h-2,'ffdda4',1)
+}
+for(let k=0;k<2;k++){
+let yy=y+k*(d-1)-.1
+box(x,yy,w,1.2,.55,'1fa597',h*.64)
+box(x,yy,w,1.2,.35,'f2b86e',h*.64+.7)}
+if(x!==139&&x!==8)for(let j=0;j<d;j+=1.5)if(Math.abs(j-d/2)>5)box(x+w,y+j,.23,.21,h-1,'af6743',1)
+}
+blocks=[]
+for(let j=0;j<4;j++)blocks.push([38,175+j*30,38.1,195+j*30])
+for(let [p,col] of faces){
+let [[x,y,z],[a,b,c],[e,f,g]]=p
+let L=(b-y)*(g-z)-(c-z)*(f-y),M=(c-z)*(e-x)-(a-x)*(g-z),N=(a-x)*(f-y)-(b-y)*(e-x),len=Math.hypot(L,M,N)||1
+if(!N&&Math.min(z,c,g)<5.15&&Math.max(z,c,g)>1.15)blocks.push([Math.min(x,a,e),Math.min(y,b,f),Math.max(x,a,e),Math.max(y,b,f)])
+if(N&&z>1.15&&z<5.15&&p.length===4)blocks.push([Math.min(x,a,e),Math.min(y,b,f),Math.max(x,a,e),Math.max(y,b,f)])
+for(let i of p.length===4?[0,1,2,0,2,3]:[0,1,2])mesh.push(...p[i],(col&255)/255,(col>>8&255)/255,(col>>16&255)/255,L/len,M/len,N/len)
+}
+if(gl){try{gpu()}catch(err){console.warn(err);let copy=scene.cloneNode();scene.replaceWith(copy);scene=copy;gl=null;bindLook();software()}}else software()
+}
+function gpu(){
+const G=gl,P=G.createProgram()
+function shader(type,src){let s=G.createShader(type);G.shaderSource(s,'#version 300 es\nprecision highp float;\n'+src);G.compileShader(s);if(!G.getShaderParameter(s,G.COMPILE_STATUS))throw Error(G.getShaderInfoLog(s));G.attachShader(P,s)}
+shader(G.VERTEX_SHADER,`
+in vec3 pos,rgb,norm;out vec3 p,color,n;uniform vec3 eye;uniform vec4 view;uniform float aspect;
+void main(){
+p=pos;color=rgb;n=norm;vec3 a=p-eye;
+float f=a.x*view.x-a.y*view.y,d=f*view.z+a.z*view.w;
+gl_Position=vec4((a.x*view.y+a.y*view.x)*1.42/aspect,(a.z*view.z-f*view.w)*1.42,d*1.00015-.28,d);
+}`)
+shader(G.FRAGMENT_SHADER,`
+in vec3 p,color,n;uniform vec3 eye;uniform float dusk,time,lamps;uniform sampler2D shadeMap;out vec4 outColor;
+float hash2(vec2 q){return fract(sin(dot(q,vec2(12.9898,78.233)))*43758.54);}
+float grid(vec2 uv){vec2 g=abs(fract(uv-.5)-.5)/max(fwidth(uv),vec2(.001));return 1.-min(1.,min(g.x,g.y));}
+float rect(vec2 a,vec2 b){vec2 d=max(a-p.xy,p.xy-b);return smoothstep(-.3,.25,max(d.x,d.y));}
+void main(){
+vec3 c=color;float dist=length(p-eye);float light=.86+.21*abs(dot(n,normalize(vec3(.7,.45,1.))));
+vec2 uv=abs(n.z)>.6?p.xy:vec2(p.x+p.y,p.z);
+float nearFade=1.-smoothstep(24.,105.,dist);
+float grain=hash2(floor(uv*28.));
+light+=.055*(grain-.5)*nearFade;
+if(abs(n.z)>.6){
+if(p.z<1.){
+float shade=rect(vec2(1,165),vec2(69,294))*rect(vec2(-8,310),vec2(53,373))*rect(vec2(8,8),vec2(47,51))*rect(vec2(10,95),vec2(43,132));float shadeVal=texture(shadeMap,(p.xy+vec2(60.,20.))/vec2(400.,600.)).r;
+light*=mix(.94+.06*shade, .69+.07*shade,shadeVal*(1.-dusk));
+if(c.r>.7&&c.g>.53&&c.b<.71)light+=.026*sin(p.x*18.+sin(p.y*1.5))-.045*grid(uv/vec2(.62,7.));
+if(c.g>c.r*1.05 && c.b<c.g*.85 && p.z<.3){light+=.085*sin(uv.x*81.+sin(uv.y*52.))*nearFade;}
+else if(p.x>85.&&p.x<235.&&p.y>170.&&p.y<379.)light+=.09*(grain-.5)*nearFade;
+else light-=.092*grid(uv/3.)*nearFade;
+if(abs(p.z-.55)<.002&&c.b>.6){
+light=1.;float wave=sin(p.x*4.+sin(p.y*3.+time)+time)+sin(p.y*5.-time*1.4+.7*sin(p.x*3.));
+c=mix(vec3(.02,.45,.55),vec3(.52,.94,.96),.42+.14*wave);c+=.24*pow(max(0.,wave*.5),6.);
+}
+}else if(p.z>30.&&c.b>c.r)light+=.16*grid(uv/1.3);
+}else{
+light-=.09*grid(uv/vec2(4.,2.))*nearFade;
+if(c.r>c.g*1.25)light+=.07*sin(uv.x*45.+sin(uv.y*2.));
+if(c.b>c.r*1.28 && c.g>.31){c+=vec3(.13,.17,.19)*smoothstep(1.,11.,p.z);light-=.22*grid(uv/vec2(5.,6.));}
+}
+vec3 lit=c*light*mix(vec3(1.04,1.,.94),vec3(.34,.45,.65),dusk);
+if(c.r>.96&&c.g>.81&&p.z>4.)lit+=vec3(1.,.7,.33)*(.14+.68*dusk);
+vec2 pole=vec2(p.x<160.?84.5:236.,p.y<218.?170.:(p.y<298.?267.:(p.y<355.?329.:380.)));
+float wash=1.-smoothstep(20.,105.,length(p.xy-pole));
+if(p.x>84.&&p.x<237.&&p.y>165.&&p.y<382.)lit+=dusk*lamps*c*vec3(.5,.52,.49)*(.59+.41*wash);
+if(p.x>8.&&p.x<68.&&p.y>170.&&p.y<290.&&p.z<32.)lit+=dusk*lamps*c*.49;
+if(c.r>.95&&p.z>16.&&c.g>.88)lit*=mix(1.,lamps,dusk);
+float pool=length((p.xy-vec2(164.,486.))/vec2(45.,26.));lit+=dusk*vec3(.01,.32,.36)*max(0.,1.35-pool);
+if(p.z<1.&&p.x>82.&&p.x<241.&&p.y>166.&&p.y<382.)lit+=lamps*dusk*.32*exp(-length(p.xy-pole)*.034)*vec3(.87,.92,1.);
+lit*=1.035;vec3 haze=mix(vec3(.98,.92,.79),vec3(.21,.23,.38),dusk);
+outColor=vec4(mix(lit,haze,smoothstep(42.,510.,dist)),1.);
+}`)
+G.linkProgram(P);if(!G.getProgramParameter(P,G.LINK_STATUS))throw Error(G.getProgramInfoLog(P))
+G.useProgram(P);G.enable(G.DEPTH_TEST);G.bindBuffer(G.ARRAY_BUFFER,G.createBuffer());G.bufferData(G.ARRAY_BUFFER,new Float32Array(mesh),G.STATIC_DRAW)
+;['pos','rgb','norm'].forEach((a,i)=>{let j=G.getAttribLocation(P,a);G.enableVertexAttribArray(j);G.vertexAttribPointer(j,3,G.FLOAT,false,36,i*12)})
+const u=n=>G.getUniformLocation(P,n)
+let sh=document.createElement('canvas');sh.width=1200;sh.height=1800;let shc=sh.getContext('2d')
+shc.fillStyle='black';shc.fillRect(0,0,1200,1800);shc.scale(3,3);shc.translate(60,20);shc.fillStyle='white'
+for(let [p] of faces){
+if(p.every(r=>r[2]<1.1))continue
+shc.beginPath();for(let [x,y,z] of p)shc.lineTo(x+z*.49,y+z*.63);shc.fill()
+}
+G.bindTexture(G.TEXTURE_2D,G.createTexture())
+G.texImage2D(G.TEXTURE_2D,0,G.RGBA,G.RGBA,G.UNSIGNED_BYTE,sh)
+G.generateMipmap(G.TEXTURE_2D);G.texParameteri(G.TEXTURE_2D,G.TEXTURE_MIN_FILTER,G.LINEAR_MIPMAP_LINEAR)
+G.uniform1i(u('shadeMap'),0)
+let fixed=G.getParameter(G.ARRAY_BUFFER_BINDING),dyn=G.createBuffer(),attrs=['pos','rgb','norm'].map(a=>G.getAttribLocation(P,a))
+function bind(b){G.bindBuffer(G.ARRAY_BUFFER,b);attrs.forEach((j,i)=>G.vertexAttribPointer(j,3,G.FLOAT,false,36,i*12))}
+render=(z,t)=>{bind(fixed);G.uniform1f(u('lamps'),arenaLights?1:0);G.viewport(0,0,scene.width,scene.height);G.clear(G.COLOR_BUFFER_BIT|G.DEPTH_BUFFER_BIT);G.uniform3f(u('eye'),eyeX,eyeY,z);G.uniform4f(u('view'),sin(yaw),cos(yaw),cos(tilt),sin(tilt));G.uniform1f(u('aspect'),scene.width/scene.height);G.uniform1f(u('time'),t*.001);G.uniform1f(u('dusk'),night);G.drawArrays(G.TRIANGLES,0,mesh.length/9)
+let data=[]
+for(let [p,col] of match(t*.001))for(let i of p.length===4?[0,1,2,0,2,3]:[0,1,2])data.push(...p[i],(col&255)/255,(col>>8&255)/255,(col>>16&255)/255,0,0,1)
+if(data.length){bind(dyn);G.bufferData(G.ARRAY_BUFFER,new Float32Array(data),G.DYNAMIC_DRAW);G.drawArrays(G.TRIANGLES,0,data.length/9)}
+}
+}
+function software(){
+const c=scene.getContext('2d'),world=faces
+render=z=>{
+let W=scene.width,H=scene.height,im=c.createImageData(W,H),buf=new Uint32Array(im.data.buffer),depth=new Float32Array(W*H)
+function tri([x,y,z],[a,b,d],[e,f,g],color){
+a-=x;b-=y;d-=z;e-=x;f-=y;g-=z;let det=a*f-b*e;if(Math.abs(det)<.001)return
+let lo=Math.max(0,Math.ceil(x+Math.min(0,a,e))),hi=Math.min(W-1,Math.floor(x+Math.max(0,a,e))),end=Math.min(H-1,Math.floor(y+Math.max(0,b,f)))
+for(let j=Math.max(0,Math.ceil(y+Math.min(0,b,f)));j<=end;j++)
+for(let i=lo;i<=hi;i++){let l=((i-x)*f-(j-y)*e)/det,t=((j-y)*a-(i-x)*b)/det
+if(l<-.00001||t<-.00001||l+t>1.00001)continue
+let k=j*W+i,B=z+l*d+t*g;if(B>=depth[k]){depth[k]=B;buf[k]=color}}}
+
+for(let [poly,col] of world.concat(match(playTime))){
+let q=poly.map(([x,y,h])=>{x-=eyeX;y-=eyeY;h-=z;let f=x*sin(yaw)-y*cos(yaw);return [x*cos(yaw)+y*sin(yaw),h*cos(tilt)-f*sin(tilt),f*cos(tilt)+h*sin(tilt)]})
+if(q.every(a=>a[2]<.2))continue
+let v=[]
+q.forEach((a,i)=>{let b=q[(i+1)%q.length];if(a[2]>=.2)v.push(a);if((a[2]>=.2)!=(b[2]>=.2))v.push(a.map((x,k)=>x+(b[k]-x)*(.2-a[2])/(b[2]-a[2])))})
+v=v.map(([x,y,d])=>[W/2+x*H*.71/d,H/2-y*H*.71/d,1/d])
+for(let i=2;i<v.length;i++)tri(v[0],v[i-1],v[i],col)}
+c.putImageData(im,0,0);scene.style.filter=night?(arenaLights?'brightness(.78) hue-rotate(10deg)':'brightness(.4) hue-rotate(15deg)'):'none'
+}}
+function inBounds(x,y){
+let u=(x-132)*cos(poolAngle)+(y-455)*sin(poolAngle),v=-(x-132)*sin(poolAngle)+(y-455)*cos(poolAngle)
+if(u>-.55&&u<80.55&&v>-.55&&v<40.55)return false
+let inside=false;outline.forEach(([a,b],i)=>{let [c,d]=outline[(i+1)%outline.length];if((b>y)!=(d>y)&&x<(c-a)*(y-b)/(d-b)+a)inside=!inside});if(!inside)return false
+return true}
+let bins
+function free(x,y){
+if(!bins){
+bins=new Map()
+for(let r of blocks)for(let j=Math.floor((r[1]-1)/8);j<=Math.floor((r[3]+1)/8);j++)
+for(let k=Math.floor((r[0]-1)/8);k<=Math.floor((r[2]+1)/8);k++){
+let id=k+j*128
+if(!bins.has(id))bins.set(id,[])
+bins.get(id).push(r)}}
+if(roof)return x>9&&x<67&&y>171&&y<289;return inBounds(x,y)&&!(bins.get(Math.floor(x/8)+Math.floor(y/8)*128)||[]).some(([a,b,c,d])=>x>a-.64&&x<c+.64&&y>b-.64&&y<d+.64)}
+let route=[],goal=0,grid,walking=false
+const stride=340,cell=(x,y)=>Math.round(y)*stride+Math.round(x)+34
+function initGrid(){
+grid=new Uint8Array(stride*568)
+for(let y=1;y<=564;y++)for(let x=-30;x<300;x++)if(inBounds(x,y))grid[cell(x,y)]=1
+for(let [a,b,c,d] of blocks)for(let y=Math.max(0,Math.ceil(b-.81));y<=Math.min(565,d+.81);y++)
+for(let x=Math.max(-30,Math.ceil(a-.81));x<=Math.min(300,c+.81);x++)grid[cell(x,y)]=0
+}
+function planRoute(i){
+if(!grid)initGrid()
+let dest=stops[i],end=cell(dest[1],dest[2]),root=cell(eyeX,eyeY)
+let q=new Int32Array(grid.length),prev=new Int32Array(grid.length),start=0,tail=1
+q[0]=root;prev[root]=-1
+let dirs=[stride,1,-stride,-1,stride+1,stride-1,1-stride,-stride-1]
+while(start<tail&&!prev[end]){
+let k=q[start++]
+for(let d of dirs){
+let j=k+d;if(!grid[j]||prev[j])continue
+if(Math.abs(d)>1&&Math.abs(d)!==stride){let v=Math.sign(d)*stride;if(!grid[k+v]||!grid[j-v])continue}
+prev[j]=k;q[tail++]=j
+}}
+if(!prev[end])return []
+let points=[[dest[1],dest[2]]]
+for(let k=prev[end];k>0&&k!==root;k=prev[k])points.push([k%stride-34,Math.floor(k/stride)])
+points.push([eyeX,eyeY]);points.reverse()
+let path=[]
+for(let k=0;k<points.length-1;){
+let [x,y]=points[k],j=Math.min(k+54,points.length-1)
+for(;j>k;j--){
+let [u,v]=points[j],n=Math.ceil(Math.hypot(u-x,v-y)*3),ok=true
+for(let z=1;z<=n;z++)if(!free(x+(u-x)*z/n,y+(v-y)*z/n)){ok=false;break}
+if(ok)break
+}
+if(j===k)return []
+path.push(points[j]);k=j
+}
+return path
+}
+function cancelWalk(){route=[];walking=false;$('auto').textContent='Walk to…';dirty=true}
+function startWalk(i){
+if(i===17||roof){go(i);return}
+cancelWalk();goal=i;route=planRoute(i)
+if(!route.length){$('where').textContent='Use Jump to location';return}
+walking=true;$('auto').textContent='Stop ■';$('where').textContent='To '+stops[i][0];dirty=true
+}
+$('auto').onclick=()=>{stopFilm();if(walking)cancelWalk();else $('pick').showModal()}
+$('picklist').innerHTML=stops.map(([n],i)=>i===17?'':'<button value="'+i+'">'+n+'</button>').join('')
+$('pick').onclose=()=>{let v=$('pick').returnValue;if(v!==''&&v!=='close')startWalk(+v);$('pick').returnValue=''}
+function follow(dt){
+let [x,y]=route[0],a=x-eyeX,b=y-eyeY,r=Math.hypot(a,b)
+if(r<.05){route.shift();if(!route.length)go(goal);return}
+let turn=Math.atan2(a,-b)-yaw;turn=Math.atan2(sin(turn),cos(turn))
+yaw+=clamp(turn,-dt*3.1,dt*3.1);tilt+=(-.08-tilt)*dt*4
+let step=Math.min(r,dt*(r>12?17:9)*Math.max(0,cos(turn)))
+eyeX+=a/r*step;eyeY+=b/r*step;bob+=step*.9;dirty=true}
+
+function go(i){stopFilm();endGame();cancelWalk();
+which=i;let [name,x,y,a,b]=stops[i];roof=i===17;eyeX=x;eyeY=y;yaw=a;tilt=b;bob=0
+$('dest').value=i;$('where').textContent=name;dirty=true
+}
+function radar(){
+mc.clearRect(0,0,224,416);mc.save();mc.scale(.65,.65);mc.translate(34,28)
+mc.fillStyle='#719873';mc.beginPath();outline.forEach(([x,y])=>mc.lineTo(x,y));mc.fill()
+for(let [x,y,w,h,c] of [[53,0,27,145],[63,145,18,290],[8,170,60,120],[-8,310,60,60],[9,8,35,40],[22,65,20,16],[10,96,32,36],[83,9,85,126,'#99acaa'],[85,170,60,104,'#439fa3'],[145,170,90,104,'#356a99'],[85,274,150,56,'#be694a'],[86,341,68,38],[159,341,68,38,'#338099'],[108,387,102,41,'#407158']]){mc.fillStyle=c||'#f9ecd2';mc.fillRect(x,y,w,h)}
+mc.beginPath();mc.arc(228,77,55,0,pi*2);mc.fillStyle='#aaca7f';mc.fill()
+mc.save();mc.translate(132,455);mc.rotate(poolAngle);mc.fillStyle='#6adeff';mc.fillRect(0,0,80,40);mc.restore()
+if(plus){mc.fillStyle='#ffc563';for(let [,x,y,w,h] of pods)mc.fillRect(x,y,w,h)}
+if(walking){mc.beginPath();mc.moveTo(eyeX,eyeY);for(let [x,y] of route)mc.lineTo(x,y);mc.strokeStyle='#eaff7c';mc.lineWidth=5;mc.stroke()}
+mc.translate(eyeX,eyeY);mc.rotate(yaw);mc.fillStyle='#deff80';mc.strokeStyle='#173e3d';mc.lineWidth=4;mc.beginPath();mc.moveTo(0,-30);mc.lineTo(-17,17);mc.lineTo(0,10);mc.lineTo(17,17);mc.closePath();mc.fill();mc.stroke();mc.restore()
+}
+function size(){
+let r=Math.min(devicePixelRatio,(gl?1880:760)/Math.max(innerWidth,innerHeight))
+scene.width=innerWidth*r;scene.height=innerHeight*r;dirty=true}
+let drawn=0
+function tick(t){
+if(tour.hidden){pending=false;return}
+let dt=Math.min(.055,(t-last)/1000);last=t
+let f=(+!!keys.KeyW-!!keys.KeyS+!!keys.ArrowUp-!!keys.ArrowDown+up),s=(+!!keys.KeyD-!!keys.KeyA+side),a=(+!!keys.ArrowRight-!!keys.ArrowLeft)
+if(running)playTime+=Math.min(.1,Math.max(0,(t-(tick.prev||t))/1000));tick.prev=t
+if(playing){gameFrame();f=s=a=0}
+if(film&&(f||s||a))stopFilm();if(film&&running)showFilm(dt);if(walking&&(f||s||a))cancelWalk();if(walking)follow(dt);if(f||s||a){
+let d=dt*(keys.ShiftLeft?23:9)/Math.max(1,Math.hypot(f,s));yaw+=a*dt*1.8
+let x=eyeX+d*(sin(yaw)*f+cos(yaw)*s),y=eyeY+d*(-cos(yaw)*f+sin(yaw)*s)
+if(free(x,eyeY))eyeX=x;if(free(eyeX,y))eyeY=y
+bob+=d*1.8;dirty=true
+let area=eyeX>-2&&eyeX<78&&eyeY>160&&eyeY<300&&!roof&&(eyeX<8||eyeX>68||eyeY<170||eyeY>290)?'Hall loop':eyeX>=10&&eyeX<20&&eyeY>8&&eyeY<48?'Kitchen':roof?'Roof lookout':zones.slice(0,16).filter((p,i)=>i!==7&&Math.abs(p[1]-eyeX)<[16,18,11,16,43,55,30,0,45,75,30,34,34,51,50,30][i]&&Math.abs(p[2]-eyeY)<[24,20,9,18,63,55,60,0,52,28,52,19,19,21,36,30][i])[0]?.[0]||'Club avenue'
+if(plus){let pod=pods.find(([,x,y,w,h])=>eyeX>x&&eyeX<x+w&&eyeY>y&&eyeY<y+h);if(pod)area=pod[0]}
+$('where').textContent=area
+}
+if(dirty||(running&&t-drawn>(gl?32:90))){render((roof?39.4:5.95)+.07*sin(bob),playTime*1000);radar();dirty=false;drawn=t}
+requestAnimationFrame(tick)}
+$('version').textContent=plus?'Expansion':'Baseline'
+function enter(i=11){if(!render)prepare();tour.hidden=false;window.scrollTo(0,0);document.body.style.overflow='hidden';go(i);size();if(!pending){pending=true;requestAnimationFrame(tick)}}
+function exitTour(){stopFilm();endGame();cancelWalk();tour.hidden=true;document.body.style.overflow='';keys={};up=side=0;homeView()}
+$('leave').onclick=exitTour
+$('enter').onclick=()=>enter([1,2,3,5,6,7,8,18,9,10,11,12,13,14,0,15,17,4,19,20,21,22,23,24,25][active]??0)
+$('dest').innerHTML=stops.map(([n],i)=>'<option value="'+i+'">'+String(i+1).padStart(2,'0')+'  /  '+n+'</option>').join('')
+$('dest').onchange=e=>{go(+e.target.value);e.target.blur()}
+$('next').onclick=()=>go((which+1)%stops.length)
+$('backhome').onclick=()=>go(which)
+$('sun').onclick=()=>{night=1-night;tour.style.background=night?'linear-gradient(#080e28,#434875 38%,#efa574 61%,#182d36)':'';$('sun').textContent=night?'Daylight':'Twilight';dirty=true}
+map.onpointerdown=e=>{let r=map.getBoundingClientRect(),x=(e.clientX-r.left)*224/r.width/.65-34,y=(e.clientY-r.top)*416/r.height/.65-28
+let k=0;stops.forEach((p,i)=>{if(i!==17&&Math.hypot(p[1]-x,p[2]-y)<Math.hypot(stops[k][1]-x,stops[k][2]-y))k=i});go(k)}
+let look
+function bindLook(){scene.onpointerdown=e=>{if(playing)return;stopFilm();cancelWalk();scene.setPointerCapture(e.pointerId);look=[e.clientX,e.clientY]}
+scene.onpointermove=e=>{if(!look)return;yaw+=(e.clientX-look[0])*.005;tilt=clamp(tilt-(e.clientY-look[1])*.005,-1.32,1.32);look=[e.clientX,e.clientY];dirty=true}
+scene.onlostpointercapture=()=>look=null
+}
+bindLook();let pad=$('pad')
+function stick(e){let r=pad.getBoundingClientRect(),x=e.clientX-r.left-54,y=e.clientY-r.top-54,d=Math.max(36,Math.hypot(x,y));side=x/d;up=-y/d;$('stick').style.transform='translate('+side*36+'px,'+(-up*36)+'px)'}
+pad.onpointerdown=e=>{pad.setPointerCapture(e.pointerId);stick(e)}
+pad.onpointermove=e=>{if(pad.hasPointerCapture(e.pointerId))stick(e)}
+pad.onlostpointercapture=()=>{up=side=0;$('stick').style.transform=''}
+window.addEventListener('keydown',e=>{if(tour.hidden||e.target===$('dest')||e.metaKey||e.ctrlKey)return;if(playing&&e.code==='Space'){e.preventDefault();if(!e.repeat)$('fire').onclick();return}if(e.code==='Escape')exitTour();else{if(e.code.startsWith('Arrow'))e.preventDefault();keys[e.code]=1}})
+window.addEventListener('keyup',e=>keys[e.code]=0)
+window.addEventListener('blur',()=>{keys={};up=side=0})
+window.addEventListener('resize',size)
+let initial=Number(new URLSearchParams(location.search).get('stop'))-1
+enter(Number.isInteger(initial)&&stops[initial]?initial:11)
+})()
+</script>
+</html>

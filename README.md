@@ -1,18 +1,26 @@
-# The Ethilon · Open 3D Architecture Lab
+# The Ethilon · Khammam campus studies
 
-Free interactive 3D architecture lab, community sandbox, and developer showcase for **The Ethilon**, a sports and social club study in Khammam.
+Free open-source 3D architecture learning lab and community sandbox for **The Ethilon — Sports & Social Club, Khammam**.
 
-This repository is a static GitHub Pages site. Open `index.html` from the repo root, or visit [cyphermonkeylabs.com/ethilon](https://cyphermonkeylabs.com/ethilon).
+Educational concept study, survey pending — all cost/MEP figures are estimates, verify against local Khammam BOQ.
 
-## What you can do
+Google Maps reference: [17.214515, 80.155746](https://www.google.com/maps/search/?api=1&query=17.214515,80.155746).
 
-- Orbit, walk, plan, isometric, and section cameras
-- Place, move, rotate, scale, duplicate, and swap catalog pieces
-- Toggle AutoCAD-style layers for structure, furniture, landscape, electrical, lighting, plumbing/HVAC, and dimensions
-- Compare building presets, construction methods, and a live educational budget / BOM
-- Save or load a project JSON and export a PNG snapshot
+## Three hosted versions
 
-Figures in the budget panel are illustrative lab numbers for learning. They are not a commercial quote.
+GitHub Pages serves all three studies from this repository:
+
+| Path | Version |
+| --- | --- |
+| [`/`](https://cyphermonkeylabs.com/ethilon/) and [`/v3/`](https://cyphermonkeylabs.com/ethilon/v3/) | v3 game-grade living campus |
+| [`/v2/`](https://cyphermonkeylabs.com/ethilon/v2/) | v2 Three.js architecture studio |
+| [`/v1/`](https://cyphermonkeylabs.com/ethilon/v1/) | v1 original ChatGPT campus walk |
+
+## v3 campus studio
+
+- Full Khammam program driven by `data/campus-program.json`
+- Orbit, walk, trailer, plan-style inspection, roof-peel, and click-to-enter rooms
+- Vastu Śāstra overlay, CAD/MEP layers, layout presets, Telangana methods, and live BOM export
 
 ## Local preview
 
@@ -20,10 +28,10 @@ Figures in the budget panel are illustrative lab numbers for learning. They are 
 python3 -m http.server 8080
 ```
 
-Then open `http://localhost:8080/`.
+Then open `http://localhost:8080/`, `/v1/`, `/v2/`, or `/v3/`.
 
 ## GitHub Pages
 
-The site uses relative paths and a vendored Three.js build, so it works from the project Pages path `/ethilon/` with no extra bundler.
+Relative paths and vendored Three.js r188 keep the site working at `/ethilon/` with no bundler.
 
 Three.js is included under `vendor/three` (MIT). See `vendor/three/LICENSE`.

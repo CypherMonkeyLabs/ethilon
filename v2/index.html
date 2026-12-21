@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The Ethilon · Open 3D Architecture Lab | Khammam</title>
+  <meta name="description" content="Free open-source interactive 3D architecture lab and community sandbox for The Ethilon sports and social club study in Khammam.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23ffe0c8'/><path d='M6 22 L16 8 L26 22 Z' fill='%23ff9f8a'/><rect x='13' y='16' width='6' height='8' fill='%23fff6ec'/></svg>">
+  <link rel="stylesheet" href="./css/studio.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./vendor/three/build/three.module.js",
+      "three/addons/": "./vendor/three/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="boot">Loading the Ethilon studio…</div>
+  <header class="top">
+    <div class="brand">
+      <strong>The Ethilon</strong>
+      <span>Open 3D Architecture Lab · Khammam</span>
+    </div>
+    <p class="labnote">Free community sandbox and developer showcase. Educational study model, survey pending.</p>
+    <nav class="switcher" aria-label="Version switcher">
+      <a href="../v1/">v1 ChatGPT</a>
+      <a class="on" href="./">v2 Studio</a>
+      <a href="../v3/">v3 Game Campus</a>
+    </nav>
+    <div class="top-actions">
+      <button id="undo">Undo</button>
+      <button id="redo">Redo</button>
+      <button id="save">Save JSON</button>
+      <button id="load">Load JSON</button>
+      <button id="snapPng">PNG snapshot</button>
+      <input id="file" type="file" accept="application/json" hidden>
+    </div>
+  </header>
+
+  <div class="studio">
+    <aside class="panel left">
+      <h2>Presets</h2>
+      <div id="presetList" class="stack"></div>
+      <h2>Catalog</h2>
+      <p class="muted">Pick an item, then click the lot to place it.</p>
+      <div id="catalog"></div>
+      <h2>CAD layers</h2>
+      <div id="layers" class="stack"></div>
+    </aside>
+
+    <main class="stage">
+      <div class="toolbar">
+        <div class="group">
+          <button data-cam="orbit" class="on">Orbit 3D</button>
+          <button data-cam="walk">Walk</button>
+          <button data-cam="plan">Plan 2D</button>
+          <button data-cam="iso">Isometric</button>
+          <button data-cam="section">Section</button>
+        </div>
+        <div class="group">
+          <button data-render="pbr" class="on">PBR</button>
+          <button data-render="clay">Clay</button>
+          <button data-render="wire">Wire CAD</button>
+        </div>
+        <div class="group">
+          <button data-tool="select" class="on">Select</button>
+          <button data-tool="measure">Measure</button>
+          <button data-xform="translate" class="on">Move</button>
+          <button data-xform="rotate">Rotate</button>
+          <button data-xform="scale">Scale</button>
+          <button id="snapToggle" class="on">Snap</button>
+        </div>
+        <div class="group">
+          <button id="roofToggle">Roof off</button>
+          <button id="explode">Explode</button>
+          <button id="fit">Fit</button>
+        </div>
+      </div>
+      <div id="viewport"></div>
+      <div class="hud">
+        <div><small>Area</small><b id="areaReadout">—</b></div>
+        <div><small>Study total</small><b id="budgetTotal">—</b></div>
+        <div><small>Electrical</small><b id="loadReadout">—</b></div>
+        <div><small>Measure</small><b id="measureReadout">—</b></div>
+        <div><small>Selection</small><b id="selName">Nothing selected</b></div>
+      </div>
+    </main>
+
+    <aside class="panel right">
+      <h2>Structure</h2>
+      <label>Width m <input id="width" type="number" min="6" max="28" step="0.5"></label>
+      <label>Depth m <input id="depth" type="number" min="6" max="24" step="0.5"></label>
+      <label>Stories
+        <select id="stories"><option value="1">Single storey</option><option value="2">Two storeys</option></select>
+      </label>
+      <label>Facade <select id="facade"></select></label>
+      <label>Roof <select id="roof"></select></label>
+
+      <h2>Lighting</h2>
+      <label>Sun time <input id="sunHour" type="range" min="6" max="19" step="0.25"> <span id="sunLabel"></span></label>
+      <label>Color temp <input id="kelvin" type="range" min="2700" max="6500" step="50"> <span id="kelvinLabel"></span></label>
+      <label>Dimmer <input id="dimmer" type="range" min="0" max="1" step="0.05"> <span id="dimLabel"></span></label>
+      <div class="row wrap">
+        <button data-zone="living" class="on">Living</button>
+        <button data-zone="kitchen" class="on">Kitchen</button>
+        <button data-zone="studio" class="on">Studio</button>
+        <button data-zone="exterior" class="on">Exterior</button>
+      </div>
+
+      <h2>Inspect</h2>
+      <div id="inspectBody"></div>
+
+      <h2>Construction methods</h2>
+      <div id="methodList" class="stack"></div>
+      <label>Quality <select id="quality"></select></label>
+
+      <h2>Live budget / BOM</h2>
+      <div id="budgetBody"></div>
+    </aside>
+  </div>
+
+  <footer class="status"><span id="status">Starting studio…</span></footer>
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

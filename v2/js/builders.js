@@ -4,6 +4,18 @@ import { CATALOG_BY_TYPE } from "./catalog.js";
 const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const cyl = (r, h, s = 12) => new THREE.CylinderGeometry(r, r, h, s);
 
+function canvasTex(paint, repeat = 2) {
+  const c = document.createElement("canvas");
+  c.width = c.height = 256;
+  paint(c.getContext("2d"), 256);
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(repeat, repeat);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
 export function makeMaterials() {
   const std = (color, extras = {}) =>
     new THREE.MeshStandardMaterial({
@@ -12,11 +24,46 @@ export function makeMaterials() {
       metalness: extras.metalness ?? 0.04,
       ...extras,
     });
+  const stuccoMap = canvasTex((ctx, s) => {
+    ctx.fillStyle = "#f6e6d4";
+    ctx.fillRect(0, 0, s, s);
+    for (let i = 0; i < 800; i += 1) {
+      ctx.fillStyle = i % 2 ? "#f0dcc8" : "#fff4ea";
+      ctx.fillRect(Math.random() * s, Math.random() * s, 2, 2);
+    }
+  }, 3);
+  const teakMap = canvasTex((ctx, s) => {
+    ctx.fillStyle = "#c9844a";
+    ctx.fillRect(0, 0, s, s);
+    for (let y = 0; y < s; y += 8) {
+      ctx.fillStyle = y % 16 === 0 ? "#b56d38" : "#d49258";
+      ctx.fillRect(0, y, s, 3);
+    }
+  }, 2);
+  const grassMap = canvasTex((ctx, s) => {
+    ctx.fillStyle = "#8fd36a";
+    ctx.fillRect(0, 0, s, s);
+    for (let i = 0; i < 700; i += 1) {
+      ctx.fillStyle = i % 2 ? "#7cc45c" : "#a6e07e";
+      ctx.fillRect(Math.random() * s, Math.random() * s, 2, 5);
+    }
+  }, 8);
+  const courtMap = canvasTex((ctx, s) => {
+    ctx.fillStyle = "#2f8f62";
+    ctx.fillRect(0, 0, s, s);
+    ctx.strokeStyle = "#f7f4ea";
+    ctx.lineWidth = 4;
+    ctx.strokeRect(18, 18, s - 36, s - 36);
+    ctx.beginPath();
+    ctx.moveTo(s / 2, 18);
+    ctx.lineTo(s / 2, s - 18);
+    ctx.stroke();
+  }, 1);
   return {
-    plaster: std(0xfff4ea, { roughness: 0.78 }),
+    plaster: std(0xfff4ea, { roughness: 0.78, map: stuccoMap }),
     concrete: std(0xe4e0d8, { roughness: 0.86 }),
-    timber: std(0xe2b07a, { roughness: 0.55 }),
-    oak: std(0xd9a066, { roughness: 0.5 }),
+    timber: std(0xe2b07a, { roughness: 0.55, map: teakMap }),
+    oak: std(0xd9a066, { roughness: 0.5, map: teakMap }),
     white: std(0xfffdf8, { roughness: 0.4 }),
     mint: std(0xb8f0d8, { roughness: 0.55 }),
     peach: std(0xffcbb8, { roughness: 0.55 }),
@@ -26,29 +73,33 @@ export function makeMaterials() {
     lemon: std(0xffe9a0, { roughness: 0.5 }),
     steel: std(0xd5dee6, { roughness: 0.28, metalness: 0.72 }),
     black: std(0x4a5560, { roughness: 0.4, metalness: 0.3 }),
-    glass: new THREE.MeshStandardMaterial({
-      color: 0xbfe9ff,
+    glass: new THREE.MeshPhysicalMaterial({
+      color: 0xc8ecff,
+      roughness: 0.08,
+      metalness: 0.04,
+      transmission: 0.7,
+      thickness: 0.1,
+      transparent: true,
+      opacity: 0.55,
+    }),
+    water: new THREE.MeshPhysicalMaterial({
+      color: 0x5fd0e4,
       roughness: 0.12,
       metalness: 0.08,
-      transparent: true,
-      opacity: 0.48,
-    }),
-    water: new THREE.MeshStandardMaterial({
-      color: 0x5fd0e4,
-      roughness: 0.18,
-      metalness: 0.12,
+      transmission: 0.3,
       transparent: true,
       opacity: 0.88,
     }),
-    lawn: std(0xb7e39a, { roughness: 0.9 }),
+    lawn: std(0xb7e39a, { roughness: 0.9, map: grassMap }),
     leaf: std(0x8fd48a, { roughness: 0.7 }),
     palm: std(0x79c97a, { roughness: 0.68 }),
     soil: std(0xe7d3b0, { roughness: 0.92 }),
     path: std(0xf3e0c4, { roughness: 0.8 }),
     brick: std(0xf0b39a, { roughness: 0.74 }),
     stone: std(0xe8dcc8, { roughness: 0.8 }),
-    stucco: std(0xfff1e4, { roughness: 0.82 }),
+    stucco: std(0xfff1e4, { roughness: 0.82, map: stuccoMap }),
     solar: std(0x7eb6e8, { roughness: 0.22, metalness: 0.45 }),
+    court: std(0xffffff, { roughness: 0.55, map: courtMap }),
     glow: new THREE.MeshStandardMaterial({
       color: 0xfff1c2,
       emissive: 0xffd27a,
@@ -234,16 +285,20 @@ export function buildFurniture(type, variant, mats) {
       break;
     case "tree":
       if (variant === "palm") {
-        add(g, cyl(0.12, 3.2, 8), mats.oak, 0, 1.6, 0);
-        for (let i = 0; i < 7; i += 1) {
-          const leaf = add(g, box(0.18, 0.04, 1.6), mats.palm, 0, 3.25, 0.5);
-          leaf.rotation.y = (i / 7) * Math.PI * 2;
-          leaf.rotation.x = -0.5;
+        for (let s = 0; s < 5; s += 1) {
+          const seg = add(g, cyl(0.11 + s * 0.01, 0.7, 7), mats.oak, Math.sin(s * 0.25) * 0.12, 0.35 + s * 0.68, 0);
+          seg.rotation.z = 0.08;
+        }
+        for (let i = 0; i < 8; i += 1) {
+          const leaf = add(g, new THREE.ConeGeometry(0.16, 1.7, 5), mats.palm, 0, 3.45, 0.55);
+          leaf.rotation.y = (i / 8) * Math.PI * 2;
+          leaf.rotation.x = 0.85;
         }
       } else {
-        add(g, cyl(0.16, 1.6, 8), mats.oak, 0, 0.8, 0);
-        add(g, new THREE.SphereGeometry(1.15, 12, 10), mats.leaf, 0, 2.3, 0);
-        add(g, new THREE.SphereGeometry(0.8, 10, 8), mats.mint, 0.5, 2.6, 0.2);
+        add(g, cyl(0.16, 1.7, 8), mats.oak, 0, 0.85, 0);
+        add(g, new THREE.ConeGeometry(1.15, 1.8, 7), mats.leaf, 0, 2.45, 0);
+        add(g, new THREE.ConeGeometry(0.85, 1.4, 7), mats.mint, 0.45, 2.85, 0.1);
+        add(g, new THREE.ConeGeometry(0.7, 1.2, 7), mats.palm, -0.4, 2.7, -0.15);
       }
       g.userData.foliage = true;
       break;
@@ -372,7 +427,7 @@ export function buildShell(project, mats) {
     const y0 = s * wallH;
     const floor = new THREE.Group();
     floor.userData.storey = s;
-    add(floor, box(w, 0.12, d), mats.path, 0, y0 + 0.06, 0, false);
+    add(floor, box(w, 0.12, d), mats.court, 0, y0 + 0.06, 0, false);
     const wallY = y0 + wallH / 2;
     add(floor, box(w, wallH, thick), mat, 0, wallY, -d / 2);
     add(floor, box(thick, wallH, d), mat, -w / 2, wallY, 0);
@@ -413,7 +468,9 @@ export function buildShell(project, mats) {
     const right = add(roofs, box(w + 0.6, 0.12, d * 0.62), mats.peach, 0, top + 0.7, d * 0.22);
     right.rotation.x = -0.42;
   } else if (roof === "cantilever") {
-    add(roofs, box(w + 2.4, 0.14, d + 1.6), mats.white, 0.6, top + 0.12, 0.3);
+    add(roofs, box(w + 3.2, 0.14, d + 2.4), mats.white, 0.8, top + 0.12, 0.35);
+    add(roofs, box(w + 3.3, 0.08, 0.16), mats.teak, 0.8, top + 0.24, d / 2 + 1.15);
+    for (let i = -w / 2 + 0.8; i < w / 2; i += 0.7) add(roofs, box(0.08, 1.6, 0.12), mats.timber, i, top - 0.7, d / 2 + 0.2);
   } else if (roof === "courtyard") {
     add(roofs, box(w + 0.4, 0.14, 1.4), mats.white, 0, top + 0.1, d / 2 - 0.5);
     add(roofs, box(w + 0.4, 0.14, 1.4), mats.white, 0, top + 0.1, -d / 2 + 0.5);
@@ -436,12 +493,24 @@ export function buildShell(project, mats) {
 export function buildCampus(mats) {
   const g = new THREE.Group();
   g.name = "campus";
-  add(g, box(48, 0.08, 40), mats.lawn, 0, -0.04, 0, false);
-  add(g, box(48, 0.2, 3.2), mats.concrete, 0, 0.02, -18.2, false);
-  add(g, box(10, 0.04, 16), mats.mint, -16, 0.03, 8, false);
-  add(g, box(7.2, 0.04, 12), mats.sky, -16, 0.05, 8, false);
-  add(g, box(8, 0.04, 8), mats.peach, 16.5, 0.04, -8, false);
-  add(g, new THREE.CircleGeometry(4.6, 28), mats.lemon, 16, 0.05, 8, false).rotation.x = -Math.PI / 2;
+  add(g, box(56, 0.08, 48), mats.lawn, 0, -0.04, 0, false);
+  add(g, box(56, 0.2, 4.2), mats.concrete, 0, 0.02, -20.4, false);
+  add(g, box(12, 0.04, 18), mats.court, -18, 0.03, 9, false);
+  add(g, box(8.4, 0.05, 14), mats.water, -18, 0.06, 9, false);
+  add(g, box(10, 0.04, 10), mats.peach, 18.5, 0.04, -9, false);
+  add(g, new THREE.CircleGeometry(5.2, 28), mats.lemon, 18, 0.05, 9, false).rotation.x = -Math.PI / 2;
+  add(g, box(9.2, 0.04, 16), mats.court, 18, 0.035, 9, false);
+  for (let i = 0; i < 6; i += 1) {
+    add(g, cyl(0.12, 3.4, 7), mats.oak, -22 + i * 2.2, 1.7, -14);
+    for (let f = 0; f < 6; f += 1) {
+      const leaf = add(g, new THREE.ConeGeometry(0.14, 1.5, 5), mats.palm, -22 + i * 2.2, 3.5, -13.4);
+      leaf.rotation.y = (f / 6) * Math.PI * 2;
+      leaf.rotation.x = 0.8;
+    }
+  }
+  add(g, box(0.4, 4.6, 0.4), mats.stucco, -4.2, 2.3, -16.5);
+  add(g, box(0.4, 4.6, 0.4), mats.stucco, 4.2, 2.3, -16.5);
+  add(g, box(9.2, 0.45, 0.6), mats.white, 0, 4.7, -16.5);
   return g;
 }
 
@@ -511,8 +580,8 @@ export function buildMep(project, mats) {
 
 export function makeSky() {
   const uniforms = {
-    top: { value: new THREE.Color(0x8fd4ff) },
-    bottom: { value: new THREE.Color(0xfff1d6) },
+    top: { value: new THREE.Color(0x7ec8ff) },
+    bottom: { value: new THREE.Color(0xfff6e4) },
   };
   const mat = new THREE.ShaderMaterial({
     side: THREE.BackSide,
